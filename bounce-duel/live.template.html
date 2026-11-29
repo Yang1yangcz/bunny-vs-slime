@@ -3,10 +3,10 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>兔子 vs 史莱姆 vs 摇摆鸭 vs 苹果 · 实时演算 v3.3.1</title>
+<title>兔子 vs 史莱姆 vs 摇摆鸭 vs 苹果 · 实时演算 v3.3.2</title>
 <!--
   ============================================================================
-  兔子 vs 史莱姆 vs 摇摆鸭 vs 苹果 · 实时演算 v3.3.1
+  兔子 vs 史莱姆 vs 摇摆鸭 vs 苹果 · 实时演算 v3.3.2
   ----------------------------------------------------------------------------
   单文件，双击即可运行；所有图片以 base64 内联。
 
@@ -62,8 +62,8 @@
   【v3.2 苹果 · F1 发车倒计时】
     apple.trigger.hpThreshold   兔子血量低于这个比例才可能开赛（0.20）
     apple.trigger.chance        满足条件后按这个概率开赛（0.85，每局只掷一次骰子）
-    apple.lights / lightStep    红盏数 / 每盏间隔秒（5 盏 × 1.5s = 7.5s 倒计时）
-    apple.carSpeed / carLen     赛车冲线速度 / 显示宽度
+    apple.lights / lightStep    红盏数 / 每盏间隔秒（5 盏 × 1.6s = 8.0s 倒计时）
+    apple.carSpeed / carLen     赛车冲线速度 / 显示宽度（近满屏，从右侧冲入）
 
   【v3.3 鸭之祝福 = 护盾】
     duck.buff.hpDefault / atkDefault   护盾量 / 攻击加成（0.18 / 0.14）
@@ -466,12 +466,13 @@
   .ac-lamps.go i{background:#3a2325;box-shadow:inset 0 0 0 1px #000}
   body.ice-mode .apple-chip .ac-cond{color:#8fb6c9}
 
+  /* v3.3.2：红绿灯移到战场正中偏下一点 */
   .f1-board{
-    position:absolute;left:50%;top:8px;z-index:9;pointer-events:none;
-    transform:translate(-50%,-90px);opacity:0;
+    position:absolute;left:50%;top:57%;z-index:9;pointer-events:none;
+    transform:translate(-50%,-50%) translateY(-76px);opacity:0;
     transition:transform .4s cubic-bezier(.16,1,.3,1), opacity .22s ease;
   }
-  .f1-board.show{transform:translate(-50%,0);opacity:1}
+  .f1-board.show{transform:translate(-50%,-50%);opacity:1}
   .f1-panel{
     padding:9px 14px 6px;border-radius:12px;
     background:linear-gradient(180deg,#242b34,#0b0f13);
@@ -505,6 +506,31 @@
   .finish-band.show{opacity:1;transform:scaleY(1)}
 
   .mvp-ava.apple{object-fit:contain;background:#fff8ec}
+
+  /* v3.3.2 赛车进场：整个界面被气浪撞得抖动/歪斜 */
+  body.car-go .board{animation:carJolt .16s linear infinite}
+  body.car-hit .board{animation:carHit .8s cubic-bezier(.36,.07,.19,.97) both}
+  body.car-hit .title{animation:carHit .8s cubic-bezier(.36,.07,.19,.97) both}
+  body.car-go .hud .card{animation:cardTilt .32s ease-in-out infinite alternate}
+  @keyframes carJolt{
+    0%{transform:translate(0,0)}
+    25%{transform:translate(-4px,2px)}
+    50%{transform:translate(4px,-2px)}
+    75%{transform:translate(-3px,2px)}
+    100%{transform:translate(0,0)}
+  }
+  @keyframes carHit{
+    0%{transform:translate(0,0)}
+    22%{transform:translate(-16px,8px) rotate(-1.4deg)}
+    44%{transform:translate(14px,-7px) rotate(1.1deg)}
+    66%{transform:translate(-8px,4px) rotate(-.5deg)}
+    84%{transform:translate(4px,-2px) rotate(.2deg)}
+    100%{transform:translate(0,0) rotate(0)}
+  }
+  @keyframes cardTilt{
+    from{transform:rotate(-1.6deg) translateY(2px)}
+    to{transform:rotate(1.6deg) translateY(-2px)}
+  }
   .duck-chip img{width:32px;height:32px;object-fit:contain;flex:none;filter:drop-shadow(0 1px 0 rgba(10,42,63,.25))}
   .duck-chip .dt{min-width:0;flex:1}
   .duck-chip .dt b{display:block;font-size:13px;font-weight:900;line-height:1.1;letter-spacing:.02em}
@@ -847,7 +873,7 @@
           <div class="dt"><b id="duckName">摇摆鸭 · 中立</b><span id="duckState">撞击 0 / 20</span></div>
           <div class="dp"><i id="duckProg"></i></div>
         </div>
-        <div class="ver-chip">v3.3.1</div>
+        <div class="ver-chip">v3.3.2</div>
         <div class="banner" id="banner"></div>
         <div class="overlay" id="overlay">
           <div class="ko" id="koText">K.O.</div>
@@ -1095,10 +1121,10 @@
         minUltLeft: 0        // 必须一次大招都不剩
       },
       lights: 5,             // 5 盏红灯
-      lightStep: 1.5,        // 每 1.5s 亮一盏 → 总倒计时 7.5s（对局 65s 后这个节奏才看得清）
-      carLen: 430,           // 赛车显示宽度（车头朝左，从右侧冲入）
-      carSpeed: 780,         // 冲线速度 px/s（慢一点才看得清）
-      carMinY: 96            // 冲线时不贴边
+      lightStep: 1.6,        // 每 1.6s 亮一盏 → 总倒计时 8.0s（v3.3.2 赛车提速后补回史莱姆的窗口）
+      carLen: 980,           // 赛车显示宽度（车头朝左，从右侧冲入；v3.3.2 放大到近满屏）
+      carSpeed: 1150,        // 冲线速度 px/s（v3.3.2：够快但进场约 1s，看得清又够冲）
+      carMinY: 130           // 冲线时不贴边（车变高后相应抬高）
     },
 
     // ---- 表现 ----
@@ -1238,7 +1264,7 @@
         })(k, this);
       }
     },
-    cue(key) {
+    cue(key, vol) {
       this.want = key;
       if (!SFX.ctx || !this.buf[key]) return;
       const c = SFX.ctx, t = c.currentTime;
@@ -1256,16 +1282,24 @@
       src.loop = (key === 'a' || key === 'b');
       const g = c.createGain();
       g.gain.setValueAtTime(0.0001, t);
-      g.gain.linearRampToValueAtTime(1, t + 0.18);
+      g.gain.linearRampToValueAtTime(vol == null ? 1 : vol, t + 0.18);
       src.connect(g);
       g.connect(this.master);
       src.start(t);
       this.cur = src; this.curGain = g; this.curKey = key;
     },
+    // 把当前正在播的段平稳拉到满（预判前奏 → 正式发车时用，不打断循环）
+    raise() {
+      if (!SFX.ctx || !this.curGain) return;
+      const t = SFX.ctx.currentTime;
+      this.curGain.gain.cancelScheduledValues(t);
+      this.curGain.gain.setValueAtTime(this.curGain.gain.value, t);
+      this.curGain.gain.linearRampToValueAtTime(1, t + 0.4);
+    },
     stop(fast) {
       this.want = '';
       if (!SFX.ctx || !this.cur) return;
-      const c = SFX.ctx, t = c.currentTime, d = fast ? 0.08 : 0.3;
+      const c = SFX.ctx, t = c.currentTime, d = fast ? 0.08 : 0.6;
       const og = this.curGain, os = this.cur;
       try {
         og.gain.cancelScheduledValues(t);
@@ -1546,6 +1580,8 @@
     t: 0,               // 阶段计时
     lit: 0,             // 已亮的灯数
     carX: 0, carY: 0,   // 赛车中心
+    startX: 0,          // 发车瞬间的 x（算逼近进度用）
+    pre: false,         // 是否已预判铺过前奏
     triggers: 0         // 本局触发次数（统计用）
   };
   window.__DUCK = duck;   // 调试用：控制台可以直接看撞击数 / 阵营
@@ -1638,8 +1674,10 @@
 
     // ---- 苹果 / F1：全部归零 ----
     APL.phase = 'idle'; APL.rolled = false; APL.t = 0; APL.lit = 0;
-    APL.carX = 0; APL.carY = 0; APL.triggers = 0; APL.uiAcc = 0;
-    BGM.stop(true);
+    APL.carX = 0; APL.carY = 0; APL.startX = 0; APL.pre = false;
+    APL.triggers = 0; APL.uiAcc = 0;
+    document.body.classList.remove('car-go', 'car-hit');
+    BGM.stop();               // 上一局的高潮持续到本轮开始，再渐弱收掉
     paintLamps();
     paintStrip();
     const _f1b = document.getElementById('f1Board');
@@ -2398,12 +2436,16 @@
     showBanner('苹果 · 发车倒计时');
     say('苹果，发车倒计时', true);
     sfxLight(1);
-    BGM.cue('a');                       // 第一段：低音律动，红灯 1 亮起时进
+    // 预判阶段已经压着音量铺过前奏 → 直接拉满；否则正式起第一段
+    if (APL.pre && BGM.curKey === 'a') BGM.raise();
+    else BGM.cue('a', 1);
   }
 
   function abortApple() {
+    if (APL.pre) BGM.stop();          // 预判阶段铺过前奏：先收掉
     if (APL.phase === 'idle' || APL.phase === 'done') return;
     APL.phase = 'done'; APL.lit = 0; APL.carX = 0;
+    document.body.classList.remove('car-go');
     const board = document.getElementById('f1Board');
     if (board) board.classList.remove('show');
     BGM.stop();
@@ -2415,19 +2457,23 @@
     // 发车瞬间锁定兔子：被车灯照住，跑不掉（否则车会从旁边擦过去）
     rabbit.stun = Math.max(rabbit.stun, 4);
     APL.carY = clamp(rabbit.y, CFG.apple.carMinY, H - CFG.apple.carMinY);
-    APL.carX = W + CFG.apple.carLen * 1.2;
+    APL.carX = W + CFG.apple.carLen / 2 + 40;   // 车尾刚出右边缘，进场即见、一路压到左边
+    APL.startX = APL.carX;
+    document.body.classList.add('car-go');   // 赛车进场：界面跟着抖
     paintLamps(); paintStrip();
     showBanner('GO!', 0.65);
     say('GO', true);
     sfxGo();
-    shake(1.4);
+    shake(2.2);
     BGM.cue('r');                       // 发车：1.8 秒上升段，正好铺到冲线
   }
 
   function appleFinish() {
     if (over) return;
     APL.phase = 'done'; APL.lit = 0;
-    BGM.cue('c');                       // 冲线：直接进主段，结算页继续放
+    document.body.classList.remove('car-go');
+    document.body.classList.add('car-hit');   // 撞上：整个界面被撞得一歪
+    BGM.cue('c');                       // 撞进来正好卡第三段高潮，之后持续到下一轮
     paintStrip();
     const board = document.getElementById('f1Board');
     const strip = document.getElementById('f1Strip');
@@ -2462,11 +2508,18 @@
       if (tickUI) paintStrip();
       if (APL.rolled || over) return;
       const T = CFG.apple.trigger;
+      // v3.3.2 预判：大招用尽、兔子血线逼近阈值时，先压着音量铺前奏，
+      // 这样苹果一进场，前奏/中段/高潮三段能连贯地走完，不至于突然杀出
+      if (!APL.pre && rabbit.hp > 0 && R.ultLeft <= T.minUltLeft
+          && rabbit.hp <= rabbit.maxHp * (T.hpThreshold * 1.6)) {
+        APL.pre = true;
+        BGM.cue('a', 0.5);
+      }
       if (rabbit.hp > 0 && R.ultLeft <= T.minUltLeft
           && rabbit.hp <= rabbit.maxHp * T.hpThreshold) {
         APL.rolled = true;                      // 只掷一次骰子
         if (Math.random() < T.chance) startApple();
-        else paintStrip();
+        else { paintStrip(); BGM.stop(); }       // 没触发：把预判的前奏收掉
       }
       return;
     }
@@ -2485,9 +2538,14 @@
     } else if (APL.phase === 'go') {
       APL.t += dt;
       APL.carX -= CFG.apple.carSpeed * dt;
+      // 越逼近兔子，震屏越猛，营造「冲过来了」的压迫感
+      const goal = rabbit.x + rabbit.hw * 0.35;
+      const total = Math.max(1, APL.startX - goal);
+      const prog = clamp(1 - Math.max(0, APL.carX - goal) / total, 0, 1);
+      shake(0.4 + prog * 1.6);
       paintStrip();
       // 车身中心压到兔子身上才算撞到——这样赛车正好停在兔子头顶，画面上看得见
-      if (APL.carX <= rabbit.x + rabbit.hw * 0.35) appleFinish();
+      if (APL.carX <= goal) appleFinish();
     }
   }
 
@@ -2873,31 +2931,68 @@
     if (!img.f1.complete || !img.f1.naturalWidth) return;
     const L = CFG.apple.carLen;
     const h = L * img.f1.naturalHeight / img.f1.naturalWidth;
-    const left = APL.carX - L / 2, top = APL.carY - h / 2;
+    // 高速行进时的轻微上下抖，让「冲进来」更有张力
+    const vib = APL.phase === 'go' ? Math.sin(clock * 52) * 2.6 : 0;
+    const left = APL.carX - L / 2, top = APL.carY - h / 2 + vib;
 
-    // 速度线（拖在车后）
-    ctx.save();
-    ctx.lineCap = 'round';
-    for (let i = 0; i < 7; i++) {
-      const yy = top + h * (0.18 + i * 0.11);
-      const ln = 70 + ((i * 37) % 120) + Math.sin(clock * 30 + i) * 16;
-      ctx.strokeStyle = 'rgba(255,255,255,' + (0.10 + (i % 3) * 0.07) + ')';
-      ctx.lineWidth = 2 + (i % 2);
-      ctx.beginPath();
-      ctx.moveTo(left + L + 6, yy);
-      ctx.lineTo(left + L + 6 + ln, yy);
-      ctx.stroke();
+    if (APL.phase === 'go') {
+      // 全场横向速度线：赛车高速冲入，整场拉出往左扫的白色气流（浅蓝底上要够亮）
+      ctx.save();
+      ctx.lineCap = 'round';
+      for (let i = 0; i < 16; i++) {
+        const yy = 26 + i * (H - 52) / 15 + Math.sin(clock * 22 + i * 2.1) * 5;
+        const sweep = (clock * 1050 + i * 271) % (W + 260);
+        const x0 = W - sweep + 130;
+        const ln = 150 + (i % 5) * 52;
+        ctx.strokeStyle = 'rgba(255,255,255,' + (0.40 + (i % 4) * 0.07) + ')';
+        ctx.lineWidth = 2.2 + (i % 3) * 0.9;
+        ctx.beginPath();
+        ctx.moveTo(x0, yy);
+        ctx.lineTo(x0 - ln, yy);
+        ctx.stroke();
+      }
+      ctx.restore();
+
+      // 右缘白芒：赛车从右冲入的「破风」光带
+      ctx.save();
+      const grd = ctx.createLinearGradient(W, 0, W - 240, 0);
+      grd.addColorStop(0, 'rgba(255,255,255,.55)');
+      grd.addColorStop(1, 'rgba(255,255,255,0)');
+      ctx.fillStyle = grd;
+      ctx.fillRect(W - 240, 0, 240, H);
+      ctx.restore();
+
+      // 运动残影：车尾方向叠三层渐淡的车身（车在场上时清晰可见）
+      for (let k = 3; k >= 1; k--) {
+        ctx.save();
+        ctx.globalAlpha = 0.26 * k / 3;
+        ctx.drawImage(img.f1, left + L * 0.09 * k, top, L, h);
+        ctx.restore();
+      }
+      // 车头前冲风痕
+      ctx.save();
+      ctx.lineCap = 'round';
+      for (let i = 0; i < 6; i++) {
+        const yy = top + h * (0.26 + i * 0.13);
+        const ln = 80 + i * 22;
+        ctx.strokeStyle = 'rgba(255,255,255,' + (0.45 - i * 0.06) + ')';
+        ctx.lineWidth = 3.5;
+        ctx.beginPath();
+        ctx.moveTo(left, yy);
+        ctx.lineTo(left - ln, yy);
+        ctx.stroke();
+      }
+      ctx.restore();
     }
-    ctx.restore();
 
     // 地面烟尘
     ctx.save();
     ctx.globalAlpha = 0.5;
     ctx.fillStyle = 'rgba(255,255,255,.55)';
-    for (let i = 0; i < 5; i++) {
-      const r = 8 + ((i * 13 + clock * 40) % 26);
+    for (let i = 0; i < 6; i++) {
+      const r = 9 + ((i * 13 + clock * 46) % 30);
       ctx.beginPath();
-      ctx.arc(left + L * 0.82 + i * 12, top + h * 0.86, r, 0, Math.PI * 2);
+      ctx.arc(left + L * 0.78 + i * 14, top + h * 0.9, r, 0, Math.PI * 2);
       ctx.fill();
     }
     ctx.restore();
