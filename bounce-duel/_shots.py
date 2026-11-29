@@ -147,8 +147,9 @@ def main():
             st = json.loads(drv.eval('JSON.stringify(__sim.state())'))
             if st['over']:
                 break
-        drv.eval('__sim.advance(1.8, true); __sim.advance(0, false)')
-        time.sleep(0.4)
+        # v3.3.3 结算卡延后到 2.2s，且入场动画 0.62s —— 多推进一点再截
+        drv.eval('__sim.advance(3.2, true); __sim.advance(0, false)')
+        time.sleep(0.8)
         shot(drv, 'v3-finish.png')
 
         # 4) 策划面板（先重开一局，别让它压在结算卡上）

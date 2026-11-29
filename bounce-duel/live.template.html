@@ -3,10 +3,10 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>兔子 vs 史莱姆 vs 摇摆鸭 vs 苹果 · 实时演算 v3.3.2</title>
+<title>兔子 vs 史莱姆 vs 摇摆鸭 vs 苹果 · 实时演算 v3.3.3</title>
 <!--
   ============================================================================
-  兔子 vs 史莱姆 vs 摇摆鸭 vs 苹果 · 实时演算 v3.3.2
+  兔子 vs 史莱姆 vs 摇摆鸭 vs 苹果 · 实时演算 v3.3.3
   ----------------------------------------------------------------------------
   单文件，双击即可运行；所有图片以 base64 内联。
 
@@ -62,7 +62,7 @@
   【v3.2 苹果 · F1 发车倒计时】
     apple.trigger.hpThreshold   兔子血量低于这个比例才可能开赛（0.20）
     apple.trigger.chance        满足条件后按这个概率开赛（0.85，每局只掷一次骰子）
-    apple.lights / lightStep    红盏数 / 每盏间隔秒（5 盏 × 1.6s = 8.0s 倒计时）
+    apple.lights / lightStep    红盏数 / 每盏间隔秒（5 盏 × 1.4s = 7.0s 倒计时）
     apple.carSpeed / carLen     赛车冲线速度 / 显示宽度（近满屏，从右侧冲入）
 
   【v3.3 鸭之祝福 = 护盾】
@@ -366,7 +366,7 @@
       0 0 96px rgba(255,90,60,.65);
     opacity:0;transform:scale(2.6) rotate(-6deg);display:none;
   }
-  .ko.show{display:block;animation:koSlam .5s cubic-bezier(.16,.9,.28,1) forwards}
+  .ko.show{display:block;animation:koSlam .72s cubic-bezier(.16,.9,.28,1) forwards}
   @keyframes koSlam{
     0%{opacity:0;transform:scale(2.6) rotate(-6deg);filter:blur(8px)}
     60%{opacity:1;transform:scale(.94) rotate(1deg);filter:blur(0)}
@@ -376,8 +376,8 @@
     display:none;width:min(780px,92%);background:#eaf6fd;border:5px solid var(--ink);border-radius:20px;
     box-shadow:0 10px 0 var(--ink);padding:20px 22px 22px;text-align:left;
   }
-  .mvp.show{display:block;animation:mvpIn .34s ease both}
-  @keyframes mvpIn{from{opacity:0;transform:translateY(18px) scale(.97)}to{opacity:1;transform:none}}
+  .mvp.show{display:block;animation:mvpIn .62s cubic-bezier(.16,1,.3,1) both}
+  @keyframes mvpIn{from{opacity:0;transform:translateY(30px) scale(.95)}to{opacity:1;transform:none}}
   .mvp-top{display:flex;align-items:center;gap:14px;margin-bottom:16px}
   .mvp-ava{width:96px;height:96px;border:3px solid var(--ink);border-radius:14px;object-fit:cover;background:#cfe9f7}
   .mvp-name{font-size:36px;font-weight:900;line-height:1.1}
@@ -873,7 +873,7 @@
           <div class="dt"><b id="duckName">摇摆鸭 · 中立</b><span id="duckState">撞击 0 / 20</span></div>
           <div class="dp"><i id="duckProg"></i></div>
         </div>
-        <div class="ver-chip">v3.3.2</div>
+        <div class="ver-chip">v3.3.3</div>
         <div class="banner" id="banner"></div>
         <div class="overlay" id="overlay">
           <div class="ko" id="koText">K.O.</div>
@@ -1121,9 +1121,9 @@
         minUltLeft: 0        // 必须一次大招都不剩
       },
       lights: 5,             // 5 盏红灯
-      lightStep: 1.6,        // 每 1.6s 亮一盏 → 总倒计时 8.0s（v3.3.2 赛车提速后补回史莱姆的窗口）
+      lightStep: 1.4,        // 每 1.4s 亮一盏 → 总倒计时 7.0s（v3.3.3 赛车放慢后补回苹果胜率）
       carLen: 980,           // 赛车显示宽度（车头朝左，从右侧冲入；v3.3.2 放大到近满屏）
-      carSpeed: 1150,        // 冲线速度 px/s（v3.3.2：够快但进场约 1s，看得清又够冲）
+      carSpeed: 700,         // 冲线速度 px/s（v3.3.3：放慢到约 1.8s 穿越，镜头看得清）
       carMinY: 130           // 冲线时不贴边（车变高后相应抬高）
     },
 
@@ -1251,7 +1251,7 @@
       if (!SFX.ctx || this.started) return;
       this.started = true;
       this.master = SFX.ctx.createGain();
-      this.master.gain.value = this.on ? 0.9 : 0;
+      this.master.gain.value = this.on ? 0.6 : 0;
       this.master.connect(SFX.ctx.destination);
       for (const k in AUD_SRC) {
         (function (key, self) {
@@ -1311,7 +1311,7 @@
     },
     setOn(v) {
       this.on = v;
-      if (this.master) this.master.gain.value = v ? 0.9 : 0;
+      if (this.master) this.master.gain.value = v ? 0.6 : 0;
     }
   };
 
@@ -2625,7 +2625,7 @@
   function update(dt) {
     if (over) {
       overT += dt;
-      if (!mvpOn && overT >= 1.4) { mvpOn = true; showMVP(); }
+      if (!mvpOn && overT >= 2.2) { mvpOn = true; showMVP(); }
       return;
     }
     clock += dt;
