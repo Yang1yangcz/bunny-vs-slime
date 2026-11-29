@@ -3,10 +3,10 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>兔子 vs 史莱姆 vs 摇摆鸭 · 实时演算 v3.1.3</title>
+<title>兔子 vs 史莱姆 vs 摇摆鸭 vs 苹果 · 实时演算 v3.2</title>
 <!--
   ============================================================================
-  兔子 vs 史莱姆 vs 摇摆鸭 · 实时演算 v3.1.3
+  兔子 vs 史莱姆 vs 摇摆鸭 vs 苹果 · 实时演算 v3.2
   ----------------------------------------------------------------------------
   单文件，双击即可运行；所有图片以 base64 内联。
 
@@ -376,6 +376,7 @@
                background-color .34s ease, border-color .34s ease, box-shadow .34s ease;
   }
   /* 加入阵营：整块贴着那一侧滑过去，主题色跟着换 */
+  .duck-chip.f1-off{opacity:0}
   .duck-chip.theme-l{
     border-color:#ff5a3c;background:rgba(255,247,245,.96);
     box-shadow:0 3px 0 rgba(10,42,63,.75), 0 0 16px rgba(255,90,60,.35);
@@ -401,6 +402,67 @@
     0%,100%{box-shadow:0 0 0 2px rgba(255,209,102,.28)}
     50%{box-shadow:0 0 0 4px rgba(255,209,102,.12),0 0 12px rgba(255,209,102,.85)}
   }
+
+  /* ---------- v3.2 苹果 · F1 发车倒计时 ---------- */
+  .f1-strip{
+    height:30px;margin:-2px auto 0;display:flex;align-items:center;justify-content:center;gap:8px;
+    font-size:13px;font-weight:800;color:var(--ink-soft);
+    opacity:0;transform:translateY(-4px);pointer-events:none;
+    transition:opacity .22s ease, transform .28s cubic-bezier(.16,1,.3,1);
+  }
+  .f1-strip.show{opacity:1;transform:none}
+  .f1-strip .f1-ico{width:22px;height:22px;object-fit:contain;
+    filter:drop-shadow(0 1px 0 rgba(10,42,63,.25))}
+  .f1-strip b{color:#c0392b;font-size:14px;font-weight:900;letter-spacing:.04em}
+  .f1-strip .f1-dot{width:5px;height:5px;border-radius:50%;background:#ff2f28;
+    box-shadow:0 0 7px #ff2f28;animation:f1dot 1s ease-in-out infinite}
+  @keyframes f1dot{0%,100%{opacity:1}50%{opacity:.25}}
+  .f1-strip em{font-style:normal;font-variant-numeric:tabular-nums;font-size:17px;font-weight:900;
+    color:#ff2f28;min-width:38px;text-align:right;letter-spacing:.02em}
+  .f1-strip .f1-unit{margin-left:-5px;font-size:12px}
+  .f1-strip .f1-tip{font-size:11.5px;font-weight:600;color:#8299a7;margin-left:8px}
+  body.ice-mode .f1-strip{color:#bfe6ff}
+  body.ice-mode .f1-strip .f1-tip{color:#8fb6c9}
+
+  .f1-board{
+    position:absolute;left:50%;top:8px;z-index:9;pointer-events:none;
+    transform:translate(-50%,-90px);opacity:0;
+    transition:transform .4s cubic-bezier(.16,1,.3,1), opacity .22s ease;
+  }
+  .f1-board.show{transform:translate(-50%,0);opacity:1}
+  .f1-panel{
+    padding:9px 14px 6px;border-radius:12px;
+    background:linear-gradient(180deg,#242b34,#0b0f13);
+    border:2.5px solid var(--ink);
+    box-shadow:0 5px 0 rgba(10,42,63,.5), inset 0 0 0 2px rgba(255,255,255,.07);
+  }
+  .f1-lamps{display:flex;gap:9px}
+  .f1-lamps i{
+    width:25px;height:25px;border-radius:50%;
+    background:radial-gradient(circle at 34% 30%, #4c1616, #260707 72%);
+    box-shadow:inset 0 0 0 2px #000, inset 0 3px 5px rgba(0,0,0,.85);
+    transition:background .1s linear, box-shadow .1s linear;
+  }
+  .f1-lamps i.on{
+    background:radial-gradient(circle at 34% 30%, #ffb3a8, #ff2323 52%, #9c0000 100%);
+    box-shadow:0 0 12px rgba(255,40,40,.95), 0 0 28px rgba(255,40,40,.55), inset 0 0 0 2px #5e0000;
+  }
+  .f1-board.go .f1-lamps i{
+    background:radial-gradient(circle at 34% 30%, #2a3038, #14181d 72%);
+    box-shadow:inset 0 0 0 2px #000;
+  }
+  .f1-mark{margin-top:5px;text-align:center;font-size:9px;font-weight:900;letter-spacing:.24em;color:#7d93a3}
+
+  .finish-band{
+    position:absolute;left:0;right:0;height:24px;z-index:8;pointer-events:none;
+    background:repeating-conic-gradient(#0a2a3f 0 25%, #ffffff 0 50%) 0 0 / 24px 24px;
+    opacity:0;transition:opacity .3s ease, transform .36s cubic-bezier(.16,1,.3,1);
+  }
+  .finish-band.top{top:0;transform:scaleY(.15);transform-origin:top}
+  .finish-band.bot{bottom:0;transform:scaleY(.15);transform-origin:bottom}
+  .finish-band.show{opacity:1;transform:scaleY(1)}
+
+  .mvp-ava.apple{object-fit:contain;background:#fff8ec}
   .duck-chip img{width:32px;height:32px;object-fit:contain;flex:none;filter:drop-shadow(0 1px 0 rgba(10,42,63,.25))}
   .duck-chip .dt{min-width:0;flex:1}
   .duck-chip .dt b{display:block;font-size:13px;font-weight:900;line-height:1.1;letter-spacing:.02em}
@@ -703,18 +765,35 @@
 <div class="app">
   <h1 class="title"><span class="t-a">兔子</span><em>vs</em><span class="t-b">史莱姆</span></h1>
 
+  <div class="f1-strip" id="f1Strip">
+    <img class="f1-ico" id="f1Ico" alt="">
+    <b>苹果</b>
+    <i class="f1-dot"></i>
+    <span>发车倒计时</span>
+    <em id="f1Left">0.0</em><span class="f1-unit">s</span>
+    <span class="f1-tip" id="f1Tip">灯灭前终结兔子，否则被撞飞</span>
+  </div>
+
   <div class="board">
     <aside class="hud" id="hudA"></aside>
 
     <div class="stage-wrap" id="wrap">
       <div class="stage" id="stage">
         <canvas id="cv"></canvas>
+        <div class="f1-board" id="f1Board">
+          <div class="f1-panel">
+            <div class="f1-lamps"><i></i><i></i><i></i><i></i><i></i></div>
+            <div class="f1-mark">START LIGHTS</div>
+          </div>
+        </div>
+        <div class="finish-band top" id="bandTop"></div>
+        <div class="finish-band bot" id="bandBot"></div>
         <div class="duck-chip" id="duckChip">
           <img id="duckChipImg" alt="摇摆鸭">
           <div class="dt"><b id="duckName">摇摆鸭 · 中立</b><span id="duckState">撞击 0 / 20</span></div>
           <div class="dp"><i id="duckProg"></i></div>
         </div>
-        <div class="ver-chip">v3.1.3</div>
+        <div class="ver-chip">v3.2</div>
         <div class="banner" id="banner"></div>
         <div class="overlay" id="overlay">
           <div class="ko" id="koText">K.O.</div>
@@ -948,6 +1027,21 @@
       }
     },
 
+    // ---- 苹果（v3.2 中立搅局者 / F1 发车倒计时）----
+    apple: {
+      size: 96,              // 场上立绘长边
+      trigger: {
+        hpThreshold: 0.20,   // 兔子血量低于这个值
+        chance: 0.85,        // 且冰岛冲击全部用完时，按这个概率触发
+        minUltLeft: 0        // 必须一次大招都不剩
+      },
+      lights: 5,             // 5 盏红灯
+      lightStep: 0.8,        // 每 0.8s 亮一盏 → 总倒计时 4s（见 CHANGELOG 的配平说明）
+      carLen: 430,           // 赛车显示宽度（车头朝左，从右侧冲入）
+      carSpeed: 780,         // 冲线速度 px/s（慢一点才看得清）
+      carMinY: 96            // 冲线时不贴边
+    },
+
     // ---- 表现 ----
     feel: {
       shake: 1.0,            // 全局震屏强度
@@ -972,7 +1066,9 @@
     b: '__IMG_B__',
     hammer: '__IMG_HAMMER__',
     ice: '__IMG_ICE__',
-    duck: '__IMG_DUCK__'
+    duck: '__IMG_DUCK__',
+    apple: '__IMG_APPLE__',
+    f1: '__IMG_F1__'
   };
 
   const cv = document.getElementById('cv');
@@ -986,6 +1082,7 @@
     img[k] = new Image();
     img[k].src = IMG_SRC[k];
   }
+  window.__IMG = img;   // 调试用：控制台 __IMG.f1.naturalWidth
 
   function resize() {
     const availW = wrap.clientWidth || 640;
@@ -1191,6 +1288,25 @@
     tone('sine', 96, 60, t, 0.18, 0.10);
   }
 
+  // F1 发车灯：一声短促的「哔」，音高随灯数往上走
+  function sfxLight(n) {
+    if (!SFX.ctx) return;
+    const t = SFX.ctx.currentTime;
+    const f = 300 + n * 78;
+    tone('square', f, f, t, 0.10, 0.055);
+    tone('sine', f * 2, f * 2, t, 0.06, 0.028);
+  }
+
+  // GO：低频闷响 + 引擎冲出去的气声
+  function sfxGo() {
+    if (!SFX.ctx) return;
+    const t = SFX.ctx.currentTime;
+    tone('sawtooth', 128, 60, t, 0.45, 0.18);
+    tone('sine', 72, 38, t + 0.02, 0.6, 0.24);
+    burst(t, 0.6, 'bandpass', 320, 2800, 1.1, 0.13);
+    burst(t + 0.12, 0.5, 'lowpass', 1800, 260, 0.9, 0.10);
+  }
+
   // ==========================================================================
   //  ④  实体
   // ==========================================================================
@@ -1254,6 +1370,16 @@
 
   // 当前生效的增益：{ target, hp, atk }（只有一份，下一次结算先清空）
   const buff = { target: null, hp: 0, atk: 0, round: 0, prev: null };
+
+  // 苹果 · F1 发车倒计时状态
+  const APL = {
+    phase: 'idle',      // idle | count | go | done
+    rolled: false,      // 本局是否已经掷过骰子
+    t: 0,               // 阶段计时
+    lit: 0,             // 已亮的灯数
+    carX: 0, carY: 0,   // 赛车中心
+    triggers: 0         // 本局触发次数（统计用）
+  };
   window.__DUCK = duck;   // 调试用：控制台可以直接看撞击数 / 阵营
 
   let clock = 0, over = null, blobs = [], pending = [], gen = 0;
@@ -1341,6 +1467,21 @@
     buff.target = null; buff.hp = 0; buff.atk = 0; buff.round = 0; buff.prev = null;
     closeBili(true);
 
+    // ---- 苹果 / F1：全部归零 ----
+    APL.phase = 'idle'; APL.rolled = false; APL.t = 0; APL.lit = 0;
+    APL.carX = 0; APL.carY = 0; APL.triggers = 0;
+    paintLamps();
+    const _f1b = document.getElementById('f1Board');
+    const _f1s = document.getElementById('f1Strip');
+    const _f1t = document.getElementById('bandTop');
+    const _f1u = document.getElementById('bandBot');
+    const _koe = document.getElementById('koText');
+    if (_f1b) _f1b.classList.remove('show');
+    if (_f1s) _f1s.classList.remove('show');
+    if (_f1t) _f1t.classList.remove('show');
+    if (_f1u) _f1u.classList.remove('show');
+    if (_koe) _koe.textContent = 'K.O.';
+
     S.idle = 2.0; S.chain = 0; S.chainT = 0;
     S.moral.cd = CFG.slime.moral.startCd; S.moral.air = 0; S.moral.readyFor = 0;
     S.history.cd = CFG.slime.history.startCd; S.history.mute = 0; S.history.readyFor = 0;
@@ -1420,6 +1561,7 @@
     if (target.hp <= 0) {
       over = target === rabbit ? 'slime' : 'rabbit';
       overT = 0; mvpOn = false;
+      abortApple();
       closeBili(true);
       sfxKO();
       shake(3.2);
@@ -1982,6 +2124,126 @@
     fx.rings.push({ x: duck.x, y: duck.y, t: 0, dur: 0.5, r0: 10, r1: 96, color: '#b9ecff', w: 3 });
   }
 
+  // ==========================================================================
+  //  ⑧.7  苹果 · F1 发车倒计时（v3.2）
+  //      触发：兔子血量 <20% 且冰岛冲击用尽 → 85% 概率开赛
+  //      5 盏红灯每 2.4s 亮一盏（共 12s）→ 灯灭 GO → 赛车从右侧冲进来撞飞兔子
+  // ==========================================================================
+  function appleTotal() { return CFG.apple.lights * CFG.apple.lightStep; }
+
+  function paintLamps() {
+    const bar = document.getElementById('f1Board');
+    if (!bar) return;
+    const lamps = bar.querySelectorAll('.f1-lamps i');
+    for (let i = 0; i < lamps.length; i++) lamps[i].classList.toggle('on', i < APL.lit);
+    bar.classList.toggle('go', APL.phase === 'go');
+  }
+
+  function paintStrip() {
+    const strip = document.getElementById('f1Strip');
+    if (!strip) return;
+    const on = APL.phase === 'count' || APL.phase === 'go';
+    strip.classList.toggle('show', on);
+    if (!on) return;
+    const num = document.getElementById('f1Left');
+    const tip = document.getElementById('f1Tip');
+    if (APL.phase === 'count') {
+      num.textContent = Math.max(0, appleTotal() - APL.t).toFixed(1);
+      tip.textContent = '灯灭前终结兔子，否则被撞飞';
+    } else {
+      num.textContent = 'GO';
+      tip.textContent = '赛车已发车';
+    }
+  }
+
+  function startApple() {
+    APL.phase = 'count'; APL.rolled = true; APL.t = 0; APL.lit = 1;
+    APL.triggers += 1;
+    const board = document.getElementById('f1Board');
+    if (board) board.classList.add('show');
+    paintLamps(); paintStrip();
+    showBanner('苹果 · 发车倒计时');
+    say('苹果，发车倒计时', true);
+    sfxLight(1);
+  }
+
+  function abortApple() {
+    if (APL.phase === 'idle' || APL.phase === 'done') return;
+    APL.phase = 'done'; APL.lit = 0; APL.carX = 0;
+    const board = document.getElementById('f1Board');
+    const strip = document.getElementById('f1Strip');
+    if (board) board.classList.remove('show');
+    if (strip) strip.classList.remove('show');
+  }
+
+  function goApple() {
+    APL.phase = 'go'; APL.t = 0; APL.lit = 0;
+    // 发车瞬间锁定兔子：被车灯照住，跑不掉（否则车会从旁边擦过去）
+    rabbit.stun = Math.max(rabbit.stun, 4);
+    APL.carY = clamp(rabbit.y, CFG.apple.carMinY, H - CFG.apple.carMinY);
+    APL.carX = W + CFG.apple.carLen * 1.2;
+    paintLamps(); paintStrip();
+    showBanner('GO!', 0.65);
+    say('GO', true);
+    sfxGo();
+    shake(1.4);
+  }
+
+  function appleFinish() {
+    if (over) return;
+    APL.phase = 'done'; APL.lit = 0;
+    const board = document.getElementById('f1Board');
+    const strip = document.getElementById('f1Strip');
+    if (board) board.classList.remove('show');
+    if (strip) strip.classList.remove('show');
+
+    rabbit.hp = 0; rabbit.flash = 0.3; rabbit.shake = 0.4; rabbit.squash = 0.3;
+    const dx = slime.x - rabbit.x, dy = slime.y - rabbit.y;
+    const dd = Math.hypot(dx, dy) || 1;
+    slime.vx = dx / dd * 560; slime.vy = dy / dd * 560;
+    slime.stun = Math.max(slime.stun, 1.5);
+
+    over = 'apple'; overT = 0; mvpOn = false;
+    closeBili(true);
+    sfxKO(); shake(4.2);
+    document.getElementById('koText').textContent = 'FINISH';
+    showKO();
+    const bt = document.getElementById('bandTop'), bb = document.getElementById('bandBot');
+    if (bt) bt.classList.add('show');
+    if (bb) bb.classList.add('show');
+    say('苹果冲线，比赛结束', true);
+  }
+
+  function updateApple(dt) {
+    if (APL.phase === 'idle') {
+      if (APL.rolled || over) return;
+      const T = CFG.apple.trigger;
+      if (rabbit.hp > 0 && R.ultLeft <= T.minUltLeft
+          && rabbit.hp <= rabbit.maxHp * T.hpThreshold) {
+        APL.rolled = true;                      // 只掷一次骰子
+        if (Math.random() < T.chance) startApple();
+      }
+      return;
+    }
+    if (APL.phase === 'count') {
+      APL.t += dt;
+      const lit = Math.min(CFG.apple.lights, Math.floor(APL.t / CFG.apple.lightStep) + 1);
+      if (lit !== APL.lit) {
+        APL.lit = lit;
+        paintLamps();
+        sfxLight(lit);
+      }
+      paintStrip();
+      if (APL.t >= appleTotal()) goApple();
+    } else if (APL.phase === 'go') {
+      APL.t += dt;
+      APL.carX -= CFG.apple.carSpeed * dt;
+      paintStrip();
+      // 车身中心压到兔子身上才算撞到——这样赛车正好停在兔子头顶，画面上看得见
+      if (APL.carX <= rabbit.x + rabbit.hw * 0.35) appleFinish();
+    }
+  }
+
   // 锤子打中鸭子：击飞 + 计一次撞击
   function hammerOnDuck() {
     const HM = CFG.rabbit.hammer;
@@ -2091,6 +2353,7 @@
     updateSlime(dt);
     updateDuck(dt);
     updateBlobs(dt);
+    updateApple(dt);
 
     for (let i = pending.length - 1; i >= 0; i--) {
       const ev = pending[i];
@@ -2294,6 +2557,89 @@
       ctx.drawImage(img.hammer, -dw / 2, -dh / 2, dw, dh);
       ctx.restore();
     }
+  }
+
+  // ---------- v3.2 苹果 / F1 赛车 ----------
+  function drawApple() {
+    if (APL.phase === 'idle' || APL.phase === 'done') return;
+    if (!img.apple.complete || !img.apple.naturalWidth) return;
+    const S = CFG.apple.size;
+    const k = S / Math.max(img.apple.naturalWidth, img.apple.naturalHeight);
+    const dw = img.apple.naturalWidth * k, dh = img.apple.naturalHeight * k;
+    const bob = Math.sin(clock * 2.2) * 5;
+    const x = 118, y = 140 + bob;
+
+    ctx.save();
+    ctx.globalAlpha = 0.16;
+    ctx.fillStyle = '#062033';
+    ctx.beginPath();
+    ctx.ellipse(x, y + dh * 0.5 + 4, dw * 0.32, dw * 0.09, 0, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.restore();
+
+    ctx.save();
+    ctx.translate(x, y);
+    ctx.rotate(Math.sin(clock * 2.6) * 0.05);
+    ctx.drawImage(img.apple, -dw / 2, -dh / 2, dw, dh);
+    ctx.restore();
+
+    // 名牌
+    const txt = '苹果';
+    ctx.save();
+    ctx.font = '900 13px "PingFang SC","Microsoft YaHei",sans-serif';
+    const pw = ctx.measureText(txt).width + 20, ph = 21;
+    const px = x - pw / 2, py = y + dh / 2 + 6;
+    roundRectPath(ctx, px, py, pw, ph, 10);
+    ctx.fillStyle = 'rgba(10,42,63,.78)';
+    ctx.fill();
+    ctx.lineWidth = 2;
+    ctx.strokeStyle = '#ff5a3c';
+    ctx.stroke();
+    ctx.fillStyle = '#fff';
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+    ctx.fillText(txt, px + pw / 2, py + ph / 2 + 1);
+    ctx.restore();
+  }
+
+  function drawF1Car() {
+    if (APL.phase !== 'go' && APL.phase !== 'done') return;
+    if (!APL.carX) return;
+    if (!img.f1.complete || !img.f1.naturalWidth) return;
+    const L = CFG.apple.carLen;
+    const h = L * img.f1.naturalHeight / img.f1.naturalWidth;
+    const left = APL.carX - L / 2, top = APL.carY - h / 2;
+
+    // 速度线（拖在车后）
+    ctx.save();
+    ctx.lineCap = 'round';
+    for (let i = 0; i < 7; i++) {
+      const yy = top + h * (0.18 + i * 0.11);
+      const ln = 70 + ((i * 37) % 120) + Math.sin(clock * 30 + i) * 16;
+      ctx.strokeStyle = 'rgba(255,255,255,' + (0.10 + (i % 3) * 0.07) + ')';
+      ctx.lineWidth = 2 + (i % 2);
+      ctx.beginPath();
+      ctx.moveTo(left + L + 6, yy);
+      ctx.lineTo(left + L + 6 + ln, yy);
+      ctx.stroke();
+    }
+    ctx.restore();
+
+    // 地面烟尘
+    ctx.save();
+    ctx.globalAlpha = 0.5;
+    ctx.fillStyle = 'rgba(255,255,255,.55)';
+    for (let i = 0; i < 5; i++) {
+      const r = 8 + ((i * 13 + clock * 40) % 26);
+      ctx.beginPath();
+      ctx.arc(left + L * 0.82 + i * 12, top + h * 0.86, r, 0, Math.PI * 2);
+      ctx.fill();
+    }
+    ctx.restore();
+
+    ctx.save();
+    ctx.drawImage(img.f1, left, top, L, h);
+    ctx.restore();
   }
 
   // ---------- v3.0 摇摆鸭渲染 ----------
@@ -2588,10 +2934,12 @@
       ctx.translate(Math.sin(clock * 97) * shakeAmp * 7, Math.cos(clock * 79) * shakeAmp * 5);
     }
     drawBackdrop();
+    drawApple();
     drawDuck();
     drawBlobs();
     for (const f of fighters) drawChar(f);
     drawHammer();
+    drawF1Car();
     drawDuckTag();
     drawFx();
     for (const f of fighters) drawHp(f);
@@ -2731,6 +3079,7 @@
         ? '累计 ' + duck.hits + ' 击 · 加成 +' + Math.round(buff.hp * 100) + '%/' + Math.round(buff.atk * 100) + '%'
         : '累计 ' + duck.hits + ' 击 · 本轮 ' + rHits + '/' + needD;
       document.getElementById('duckProg').style.width = Math.round((duck.roundHits / needD) * 100) + '%';
+      chip.classList.toggle('f1-off', APL.phase === 'count' || APL.phase === 'go');
       dockDuckChip();
       const bA = document.getElementById('duckBadgeA');
       const bB = document.getElementById('duckBadgeB');
@@ -2901,7 +3250,9 @@
     { k: '摇摆鸭 · 首轮撞击数', p: 'duck.hitsPerRound', min: 5, max: 80, step: 1 },
     { k: '摇摆鸭 · 每轮递增', p: 'duck.hitsPerStep', min: 0, max: 10, step: 1 },
     { k: '摇摆鸭 · 生命增益默认 %', p: 'duck.buff.hpDefault', min: 0, max: 40, step: 1, pct: true },
-    { k: '摇摆鸭 · 攻击增益默认 %', p: 'duck.buff.atkDefault', min: 0, max: 30, step: 1, pct: true }
+    { k: '摇摆鸭 · 攻击增益默认 %', p: 'duck.buff.atkDefault', min: 0, max: 30, step: 1, pct: true },
+    { k: '苹果 · 每盏灯间隔 s', p: 'apple.lightStep', min: 0.3, max: 3, step: 0.1 },
+    { k: '苹果 · 触发概率 %', p: 'apple.trigger.chance', min: 0, max: 100, step: 5, pct: true }
   ];
   const CFG0 = JSON.parse(JSON.stringify(CFG));
 
@@ -2923,7 +3274,7 @@
     if (!body) return;
     body.innerHTML = DESIGNER_ROWS.map(function (r, i) {
       const v = getPath(r.p);
-      const shown = r.pct ? Math.round(v * 100) : v;
+      const shown = r.pct ? Math.round(v * 100) : (r.step < 1 ? (+v).toFixed(1) : v);
       return '<div class="drow"><div class="dk">' + r.k + '<small>' + r.p + '</small></div>'
         + '<input type="number" data-i="' + i + '" min="' + r.min + '" max="' + r.max
         + '" step="' + r.step + '" value="' + shown + '"></div>';
@@ -2960,6 +3311,8 @@
     biliEl('soDuckImg').src = IMG_SRC.duck;
     biliEl('decoL').src = IMG_SRC.duck;
     biliEl('decoR').src = IMG_SRC.a;
+    const f1ico = biliEl('f1Ico');
+    if (f1ico) f1ico.src = IMG_SRC.apple;
     var bA = biliEl('duckBadgeImgA'), bB = biliEl('duckBadgeImgB');
     if (bA) bA.src = IMG_SRC.duck;
     if (bB) bB.src = IMG_SRC.duck;
@@ -3060,12 +3413,12 @@
   //  ⑬  横幅 / 结算 / 交互
   // ==========================================================================
   let bannerT = 0;
-  function showBanner(text) {
+  function showBanner(text, dur) {
     const el = document.getElementById('banner');
     if (!text) { el.classList.remove('show'); return; }
     el.textContent = text;
     el.classList.add('show');
-    bannerT = 1.1;
+    bannerT = dur || 1.1;
   }
 
   // 死亡瞬间：黑场 + 大字 K.O.
@@ -3084,6 +3437,7 @@
 
   // 1.4s 后：MVP 结算卡
   function showMVP() {
+    if (over === 'apple') { showAppleMVP(); return; }
     const win = over === 'rabbit' ? rabbit : slime;
     const name = over === 'rabbit' ? '兔子' : '史莱姆';
     const ava = over === 'rabbit' ? IMG_SRC.a : IMG_SRC.b;
@@ -3119,6 +3473,38 @@
     card.classList.add('show');
     sfxWin();
     say('本局 M V P，' + name + '，剩余生命百分之' + rate);
+
+    const again = document.getElementById('btnAgain');
+    if (again) again.addEventListener('click', function (e) { e.stopPropagation(); reset(); });
+  }
+
+  // 苹果（F1 冲线）专属结算
+  function showAppleMVP() {
+    const rows = [
+      ['获胜方式', 'F1 赛车冲线'],
+      ['发车倒计时', appleTotal().toFixed(1) + ' 秒'],
+      ['兔子剩余', fmt(Math.max(0, rabbit.hp)) + ' / ' + fmt(rabbit.maxHp)],
+      ['史莱姆剩余', fmt(Math.max(0, slime.hp)) + ' / ' + fmt(slime.maxHp)],
+      ['对局时长', clock.toFixed(1) + ' 秒'],
+      ['触发条件', '兔子 ' + Math.round(CFG.apple.trigger.hpThreshold * 100) + '% 血 · 冰岛冲击用尽']
+    ];
+    const card = document.getElementById('mvpCard');
+    card.innerHTML =
+      '<div class="mvp-top"><img class="mvp-ava apple" src="' + IMG_SRC.apple + '">'
+      + '<div><div class="mvp-name">苹果<span class="mvp-badge">WINNER</span></div>'
+      + '<div class="mvp-sub">方格旗 · ' + clock.toFixed(1) + ' 秒 · 抢走胜利</div></div></div>'
+      + '<div class="mvp-grid">'
+      + rows.map(function (r) {
+          return '<div class="mvp-row"><span>' + r[0] + '</span><b>' + r[1] + '</b></div>';
+        }).join('')
+      + '</div>'
+      + '<div class="mvp-actions"><button id="btnAgain">再来一局</button></div>'
+      + '<div class="mvp-hint">点卡片外区域也可以重开</div>';
+
+    document.getElementById('koText').classList.remove('show');
+    card.classList.add('show');
+    sfxWin();
+    say('苹果冲线，比赛结束');
 
     const again = document.getElementById('btnAgain');
     if (again) again.addEventListener('click', function (e) { e.stopPropagation(); reset(); });
@@ -3198,6 +3584,12 @@
           buffAtk: +buff.atk.toFixed(3),
           buffed: buff.target ? buff.target.side : null,
           firstAt: +duck.firstAt.toFixed(1)
+        },
+        apple: {
+          phase: APL.phase,
+          triggers: APL.triggers,
+          lit: APL.lit,
+          left: +(Math.max(0, appleTotal() - APL.t)).toFixed(1)
         }
       };
     },
@@ -3212,6 +3604,9 @@
     },
     // 手动结算一次（不等 20 次撞击），hitter = 'rabbit' | 'slime'
     settle(hitter) { settleDuckBuff(hitter === 'slime' ? slime : rabbit); },
+    // v3.2 苹果：强制发车 / 直接 GO
+    forceApple() { APL.rolled = true; startApple(); },
+    goAppleNow() { if (APL.phase === 'count') goApple(); },
     setAuto(on) { CFG.duck.buff.autoConfirm = !!on; },
     closeModal() { closeBili(); }
   };

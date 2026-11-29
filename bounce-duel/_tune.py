@@ -95,20 +95,27 @@ def main():
             rows.append(st)
             d, h = st['dealt'], st.get('hits', [0, 0])
             dk = st.get('duck') or {}
+            ap = st.get('apple') or {}
             print('  #%-2d %-6s %5.1fs hp=%-13s ult=%d 回血=%-5s | 鸭撞%-3d 增益%s | 兔输出%-6d 史输出%-6d'
                   % (i + 1, st['over'] or 'TIMEOUT', st['clock'], st['hp'],
                      st.get('ultCount', -1), st.get('healed', [0, 0])[0],
                      dk.get('hits', 0), dk.get('buffed') or '—',
                      d[0], d[1]))
+            if ap.get('triggers'):
+                print('       └ 苹果发车了（phase=%s）' % ap.get('phase'))
 
         a = sum(1 for r in rows if r['over'] == 'rabbit')
         b = sum(1 for r in rows if r['over'] == 'slime')
         to = sum(1 for r in rows if not r['over'])
         dur = [r['clock'] for r in rows if r['over']]
         ults = [r.get('ultCount', 0) for r in rows]
-        print('\n结果: 兔子 %d : 史莱姆 %d%s  平均 %.1fs  大招平均 %.2f 次'
-              % (a, b, '' if not to else '  超时 %d' % to,
+        apples = sum(1 for r in rows if r['over'] == 'apple')
+        trigs = sum(1 for r in rows if (r.get('apple') or {}).get('triggers'))
+        print('\n结果: 兔子 %d : 史莱姆 %d : 苹果 %d%s  平均 %.1fs  大招平均 %.2f 次'
+              % (a, b, apples, '' if not to else '  超时 %d' % to,
                  sum(dur) / len(dur) if dur else 0, sum(ults) / len(ults)))
+        print('苹果: %d/%d 局触发过发车，其中 %d 局抢到胜利（%.0f%%）'
+              % (trigs, len(rows), apples, (apples / trigs * 100) if trigs else 0))
 
         # ---- v3.0 摇摆鸭：被增益方胜率 / 触发统计 ----
         dh = [r.get('duck', {}).get('hits', 0) for r in rows]

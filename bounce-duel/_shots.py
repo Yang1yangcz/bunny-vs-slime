@@ -109,6 +109,35 @@ def main():
         time.sleep(1.1)          # 等入场动画 + 错层动画播完
         shot(drv, 'v3-buff-modal.png')
 
+        # 3.5) 苹果 · F1 发车倒计时
+        drv.eval('__sim.closeModal()')
+        drv.eval('__sim.pause(); __sim.setAuto(true)')
+        for _ in range(50):                      # 等冰岛背景退干净再发车
+            st = json.loads(drv.eval('JSON.stringify(__sim.state())'))
+            if st['iceT'] <= 0 or st['over']:
+                break
+            drv.eval('__sim.advance(0.4, true)')
+        drv.eval('__sim.forceApple()')
+        drv.eval('__sim.advance(2.0, true)')     # 3 盏灯亮
+        drv.eval('__sim.advance(0, false)')
+        time.sleep(0.45)
+        shot(drv, 'v3-apple.png')
+
+        # 3.6) 赛车冲线瞬间
+        for _ in range(200):
+            st = json.loads(drv.eval('JSON.stringify(__sim.state().apple)'))
+            if st['phase'] == 'go':
+                break
+            drv.eval('__sim.advance(0.1, true)')
+        for _ in range(40):
+            drv.eval('__sim.advance(0.1, true); __sim.advance(0, false)')
+            st = json.loads(drv.eval('JSON.stringify(__sim.state())'))
+            if st['over']:
+                break
+        drv.eval('__sim.advance(1.8, true); __sim.advance(0, false)')
+        time.sleep(0.4)
+        shot(drv, 'v3-finish.png')
+
         # 4) 策划面板
         drv.eval("document.getElementById('btnDesigner').click()")
         time.sleep(0.35)

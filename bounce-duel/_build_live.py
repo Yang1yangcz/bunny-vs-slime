@@ -15,6 +15,8 @@ ASSETS = {
     '__IMG_ICE__': ('assets/src/iceland.jpg', 'jpeg'),
     '__IMG_DUCK__': ('art/duck.png', 'png'),      # v3.0 摇摆鸭
     '__IMG_QR__': ('assets/src/qr.png', 'png'),   # v3.0 弹窗二维码（指向仓库）
+    '__IMG_APPLE__': ('art/apple.webp', 'webp'),  # v3.2 苹果
+    '__IMG_F1__': ('art/f1.webp', 'webp'),        # v3.2 F1 赛车
 }
 
 src = io.open(TPL, encoding='utf-8').read()
