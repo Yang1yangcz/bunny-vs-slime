@@ -112,14 +112,27 @@ def main():
         # 3.5) 苹果 · F1 发车倒计时
         drv.eval('__sim.closeModal()')
         drv.eval('__sim.pause(); __sim.setAuto(true)')
+        # 先打到 55 秒左右再发车，免得结算卡上写着「对局时长 20 秒」和 README 的 68 秒对不上
+        for _ in range(4):
+            for _ in range(300):
+                st = json.loads(drv.eval('JSON.stringify(__sim.state())'))
+                if st['over'] or st['clock'] >= 55:
+                    break
+                drv.eval('__sim.advance(1.0, true)')
+            if not st['over']:
+                break
+            drv.eval("document.getElementById('btnReset').click()")
+            drv.eval('__sim.pause(); __sim.setAuto(true); __sim.advance(55, true)')
         for _ in range(50):                      # 等冰岛背景退干净再发车
             st = json.loads(drv.eval('JSON.stringify(__sim.state())'))
-            if st['iceT'] <= 0 or st['over']:
+            if st['over'] or st['iceT'] <= 0:
                 break
             drv.eval('__sim.advance(0.4, true)')
         drv.eval('__sim.forceApple()')
-        drv.eval('__sim.advance(2.0, true)')     # 3 盏灯亮
+        drv.eval('__sim.advance(3.2, true)')     # 3 盏灯亮
         drv.eval('__sim.advance(0, false)')
+        # 暂停状态下横幅不会自己淡出，手动收掉，画面干净些
+        drv.eval("document.getElementById('banner').classList.remove('show')")
         time.sleep(0.45)
         shot(drv, 'v3-apple.png')
 
@@ -138,7 +151,11 @@ def main():
         time.sleep(0.4)
         shot(drv, 'v3-finish.png')
 
-        # 4) 策划面板
+        # 4) 策划面板（先重开一局，别让它压在结算卡上）
+        drv.eval("document.getElementById('btnReset').click()")
+        drv.eval('__sim.pause(); __sim.advance(3.0, true); __sim.advance(0, false)')
+        drv.eval("document.getElementById('banner').classList.remove('show')")
+        time.sleep(0.4)
         drv.eval("document.getElementById('btnDesigner').click()")
         time.sleep(0.35)
         shot(drv, 'v3-designer.png')
