@@ -39,3 +39,6 @@ bounce-duel/_*_prof_*/
 
 # 同步到 bunny-vs-slime-html 用的临时克隆
 .sync-html/
+
+# 音频分析临时文件
+bounce-duel/_audio/

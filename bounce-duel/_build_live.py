@@ -19,6 +19,14 @@ ASSETS = {
     '__IMG_F1__': ('art/f1.webp', 'webp'),        # v3.2 F1 赛车
 }
 
+# v3.3 F1 BGM（音频单独一张表，mime 是 audio/mpeg）
+AUDIO = {
+    '__AUD_A__': 'audio/f1-a.mp3',   # 第一段：律动循环
+    '__AUD_B__': 'audio/f1-b.mp3',   # 第二段：脉冲推进
+    '__AUD_R__': 'audio/f1-r.mp3',   # 发车 riser
+    '__AUD_C__': 'audio/f1-c.mp3',   # 冲线主段
+}
+
 src = io.open(TPL, encoding='utf-8').read()
 
 for key, item in ASSETS.items():
@@ -30,6 +38,15 @@ for key, item in ASSETS.items():
         raise SystemExit('模板里找不到占位符 ' + key)
     src = src.replace(key, uri)
     print('%-14s %6.1f KB  %s' % (os.path.basename(rel), len(raw) / 1024, mime))
+
+for key, rel in AUDIO.items():
+    path = os.path.join(BASE, rel)
+    raw = open(path, 'rb').read()
+    uri = 'data:audio/mpeg;base64,' + base64.b64encode(raw).decode('ascii')
+    if key not in src:
+        raise SystemExit('模板里找不到占位符 ' + key)
+    src = src.replace(key, uri)
+    print('%-14s %6.1f KB  audio/mpeg' % (os.path.basename(rel), len(raw) / 1024))
 
 io.open(OUT, 'w', encoding='utf-8', newline='\n').write(src)
 print('-> %s  (%.0f KB)' % (OUT, os.path.getsize(OUT) / 1024))

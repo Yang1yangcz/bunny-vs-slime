@@ -3,10 +3,10 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>兔子 vs 史莱姆 vs 摇摆鸭 vs 苹果 · 实时演算 v3.2.1</title>
+<title>兔子 vs 史莱姆 vs 摇摆鸭 vs 苹果 · 实时演算 v3.3</title>
 <!--
   ============================================================================
-  兔子 vs 史莱姆 vs 摇摆鸭 vs 苹果 · 实时演算 v3.2.1
+  兔子 vs 史莱姆 vs 摇摆鸭 vs 苹果 · 实时演算 v3.3
   ----------------------------------------------------------------------------
   单文件，双击即可运行；所有图片以 base64 内联。
 
@@ -17,8 +17,8 @@
 
   常用参数索引（都在 CFG 里）：
     arena.w / arena.h           战场尺寸（默认 1080 × 740）
-    rabbit.maxHp / rabbit.atk   兔子基础生命 / 攻击力（32000 / 3750）
-    rabbit.dmgAtkRatio          锤击 = 该值 × 基础攻击（0.70 → 2625 ≈ 对方 6.6% 生命）
+    rabbit.maxHp / rabbit.atk   兔子基础生命 / 攻击力（32000 / 4200）
+    rabbit.dmgAtkRatio          锤击 = 该值 × 基础攻击（0.70 → 2940 ≈ 对方 7.7% 生命）
                                 ※ 全部伤害都是「基础攻击 × 百分比」，只有 atk 是数值
     rabbit.hammer.period        几秒抡一次（3.4）
     rabbit.ult.hpThreshold      低于多少血触发大招（0.20）
@@ -26,10 +26,10 @@
     rabbit.ult.freeze           冰冻时长（3 秒）
     rabbit.ult.iceDur           冰岛背景持续（3.4 秒）
     rabbit.ult.uses             全局可释放次数（3）
-    rabbit.ult.dmgAtkRatio      大招总伤害 = 该值 × 基础攻击（2.40 → 9000 ≈ 对方 22.5% 生命）
+    rabbit.ult.dmgAtkRatio      大招总伤害 = 该值 × 基础攻击（2.143 → 9000 ≈ 对方 23.7% 生命）
     rabbit.ult.ticks / tickGap  持续伤害段数 / 间隔（6 段 × 1500，每 0.5s 跳一次）
     rabbit.ult.healRatio        释放瞬间回血 = 该值 × 此前累计造成的伤害（0.30）
-    slime.maxHp / slime.atk     史莱姆基础生命 / 攻击力（40000 / 3000，比兔子高 25% 用来吃 3 次大招）
+    slime.maxHp / slime.atk     史莱姆基础生命 / 攻击力（38000 / 3000，比兔子高 19% 用来吃 3 次大招）
     slime.spit.period           几秒喷一组（3.0）
     slime.spit.dmgAtkRatio      单球伤害 = 该值 × 基础攻击（0.62 → 1860 ≈ 兔子 5.8% 生命）
     slime.spit.speed            球速（430），越大越准
@@ -64,6 +64,18 @@
     apple.trigger.chance        满足条件后按这个概率开赛（0.85，每局只掷一次骰子）
     apple.lights / lightStep    红盏数 / 每盏间隔秒（5 盏 × 1.5s = 7.5s 倒计时）
     apple.carSpeed / carLen     赛车冲线速度 / 显示宽度
+
+  【v3.3 鸭之祝福 = 护盾】
+    duck.buff.hpDefault / atkDefault   护盾量 / 攻击加成（0.18 / 0.14）
+    说明：生命加成不再是「加最大生命」，而是蓝条护盾；受击先扣护盾再扣血，
+          祝福换人/失效时护盾直接清零。护盾不吃治疗，也不会被吸血补回来。
+
+  【v3.3 F1 BGM】
+    audio/f1-a.mp3   第一段（律动）        → 红灯 1 亮起
+    audio/f1-b.mp3   第二段（脉冲推进）    → 红灯 3 亮起，循环到发车
+    audio/f1-r.mp3   发车 riser（1.8s）    → GO
+    audio/f1-c.mp3   冲线主段              → 撞飞兔子，结算页继续放
+    切段一律 0.18s 交叉淡入淡出；`biliCount >= 2` 时弹窗 3 秒自动结算。
 
   【语音播报】
   用浏览器自带 TTS（speechSynthesis），播报技能释放、对轴、K.O. 和 MVP。
@@ -159,6 +171,13 @@
 
   .bar{height:17px;margin:0 12px;border:2px solid var(--ink);border-radius:7px;background:#fff;overflow:hidden;position:relative}
   .bar i{display:block;height:100%;width:100%;background:linear-gradient(180deg,#ff6a5a,var(--blood));transition:width .12s linear}
+  /* v3.3 鸭之祝福：蓝色护盾叠在红条右侧，先扣盾再扣血 */
+  .bar .sh{
+    position:absolute;top:0;bottom:0;left:0;width:0;
+    background:linear-gradient(180deg,#a9e9ff,#2196f3);
+    box-shadow:inset 0 0 0 1px rgba(255,255,255,.5), 0 0 6px rgba(64,180,255,.5);
+    transition:width .12s linear, left .12s linear;pointer-events:none;
+  }
   .bar b{
     position:absolute;inset:0;display:flex;align-items:center;justify-content:center;
     font-size:11.5px;font-weight:900;color:#fff;text-shadow:0 1px 0 rgba(0,0,0,.55);
@@ -192,6 +211,8 @@
   .sk.lock{border-color:var(--blood);background:#fff4f3}
   .sk-ico{width:76px;height:76px;display:block;flex:none}
   .sk-ico svg{width:100%;height:100%;display:block}
+  .sk-ico .sk-img{width:100%;height:100%;object-fit:contain;display:block;
+    filter:drop-shadow(0 2px 0 rgba(10,42,63,.16))}
   .sk-main{min-width:0;width:100%;text-align:center}
   .sk-name{font-size:17px;font-weight:900;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
   .sk-sub{font-size:12px;font-weight:600;color:var(--ink-soft);line-height:1.45;margin-top:6px;padding:0 2px}
@@ -411,24 +432,34 @@
 
   /* ---------- v3.2 苹果 · F1 发车倒计时 ---------- */
   .f1-strip{
-    height:30px;margin:-2px auto 0;display:flex;align-items:center;justify-content:center;gap:8px;
-    font-size:13px;font-weight:800;color:var(--ink-soft);
-    opacity:0;transform:translateY(-4px);pointer-events:none;
-    transition:opacity .22s ease, transform .28s cubic-bezier(.16,1,.3,1);
+    min-height:32px;margin:-1px auto 0;display:flex;align-items:center;justify-content:center;
+    flex-wrap:wrap;gap:7px;padding:0 10px;
+    font-size:13px;font-weight:800;color:var(--ink-soft);pointer-events:none;
+    transition:color .3s ease;
   }
-  .f1-strip.show{opacity:1;transform:none}
-  .f1-strip .f1-ico{width:22px;height:22px;object-fit:contain;
+  .f1-strip .f1-ico{width:21px;height:21px;object-fit:contain;
     filter:drop-shadow(0 1px 0 rgba(10,42,63,.25))}
-  .f1-strip b{color:#c0392b;font-size:14px;font-weight:900;letter-spacing:.04em}
-  .f1-strip .f1-dot{width:5px;height:5px;border-radius:50%;background:#ff2f28;
-    box-shadow:0 0 7px #ff2f28;animation:f1dot 1s ease-in-out infinite}
+  .f1-strip b{color:#8a95a0;font-size:13.5px;font-weight:900;letter-spacing:.03em;transition:color .3s}
+  .f1-strip.count b{color:#c0392b}
+  .f1-strip .f1-dot{width:6px;height:6px;border-radius:50%;background:#c8d2d8;
+    box-shadow:none;transition:background .2s, box-shadow .2s}
+  .f1-strip.count .f1-dot{background:#ff2f28;box-shadow:0 0 8px #ff2f28;animation:f1dot 1s ease-in-out infinite}
   @keyframes f1dot{0%,100%{opacity:1}50%{opacity:.25}}
-  .f1-strip em{font-style:normal;font-variant-numeric:tabular-nums;font-size:17px;font-weight:900;
-    color:#ff2f28;min-width:38px;text-align:right;letter-spacing:.02em}
-  .f1-strip .f1-unit{margin-left:-5px;font-size:12px}
-  .f1-strip .f1-tip{font-size:11.5px;font-weight:600;color:#8299a7;margin-left:8px}
+  .f1-strip em{font-style:normal;font-variant-numeric:tabular-nums;font-size:16px;font-weight:900;
+    color:#5f7484;min-width:34px;text-align:right;letter-spacing:.02em;transition:color .3s}
+  .f1-strip.count em{color:#ff2f28}
+  .f1-strip .f1-unit{margin-left:-4px;font-size:11.5px;color:#8299a7}
+  .f1-strip .f1-cond{font-size:11.5px;font-weight:700;color:#8299a7}
+  .f1-strip .f1-lbl{font-size:11.5px;font-weight:700;color:#8299a7}
+  .f1-strip .f1-sep{width:1px;height:12px;background:rgba(10,42,63,.16)}
+  .f1-mini{display:flex;gap:4px;margin-left:2px}
+  .f1-mini i{width:8px;height:8px;border-radius:50%;background:#22313d;
+    box-shadow:inset 0 0 0 1px rgba(0,0,0,.6);transition:background .1s, box-shadow .1s}
+  .f1-mini i.on{background:#ff2f28;box-shadow:0 0 7px rgba(255,47,40,.9)}
+  .f1-mini.go i{background:#22313d;box-shadow:inset 0 0 0 1px rgba(0,0,0,.6)}
   body.ice-mode .f1-strip{color:#bfe6ff}
-  body.ice-mode .f1-strip .f1-tip{color:#8fb6c9}
+  body.ice-mode .f1-strip .f1-cond,
+  body.ice-mode .f1-strip .f1-lbl{color:#8fb6c9}
 
   .f1-board{
     position:absolute;left:50%;top:8px;z-index:9;pointer-events:none;
@@ -652,6 +683,18 @@
   .bili-social .so.hot span{color:#18191c;font-weight:600}
 
   /* 底部条款（对应「未注册过哔哩哔哩的手机号…」） */
+  /* v3.3 第二次起：3 秒自动按上次增益结算 */
+  .bili-auto{
+    position:absolute;left:0;right:0;bottom:0;z-index:6;display:none;
+    background:linear-gradient(180deg, rgba(255,255,255,0) 0%, #fff 45%);
+  }
+  .bili-auto.on{display:block}
+  .bili-auto .ab-txt{text-align:center;font-size:12px;font-weight:700;color:#61666d;padding:0 0 7px}
+  .bili-auto .ab-txt b{color:#00aeec;font-size:14px;font-variant-numeric:tabular-nums}
+  .bili-auto .ab-bar{height:4px;background:#eef1f3}
+  .bili-auto .ab-bar i{display:block;height:100%;width:100%;background:#00aeec;
+    transform-origin:left center;transition:transform .08s linear}
+
   .bili-legal{
     position:absolute;left:0;right:0;bottom:44px;text-align:center;
     font-size:13px;line-height:25px;color:#9499a0;
@@ -773,11 +816,13 @@
 
   <div class="f1-strip" id="f1Strip">
     <img class="f1-ico" id="f1Ico" alt="">
-    <b>苹果</b>
+    <b id="f1Name">苹果 · 中立</b>
     <i class="f1-dot"></i>
-    <span>发车倒计时</span>
-    <em id="f1Left">0.0</em><span class="f1-unit">s</span>
-    <span class="f1-tip" id="f1Tip">灯灭前终结兔子，否则被撞飞</span>
+    <span class="f1-cond" id="f1Cond">兔子 ≤20% 血 + 冰岛冲击用尽</span>
+    <span class="f1-sep"></span>
+    <span class="f1-lbl" id="f1Lbl">预计发车</span>
+    <em id="f1Left">—</em><span class="f1-unit" id="f1Unit">s</span>
+    <div class="f1-mini" id="f1Mini"><i></i><i></i><i></i><i></i><i></i></div>
   </div>
 
   <div class="board">
@@ -799,7 +844,7 @@
           <div class="dt"><b id="duckName">摇摆鸭 · 中立</b><span id="duckState">撞击 0 / 20</span></div>
           <div class="dp"><i id="duckProg"></i></div>
         </div>
-        <div class="ver-chip">v3.2.1</div>
+        <div class="ver-chip">v3.3</div>
         <div class="banner" id="banner"></div>
         <div class="overlay" id="overlay">
           <div class="ko" id="koText">K.O.</div>
@@ -896,6 +941,11 @@
       摇摆鸭每结算一次，所需撞击数 +2；上一轮增益会在下次结算时被清空<br>
       确认修改即代表你同意 <b>增益规则</b> 和 <b>结算协议</b>
     </div>
+
+    <div class="bili-auto" id="biliAuto">
+      <div class="ab-txt"><b id="biliAutoNum">3.0</b> 秒后按上一次增益自动结算</div>
+      <div class="ab-bar"><i id="biliAutoBar"></i></div>
+    </div>
   </div>
   </div>
 </div>
@@ -929,7 +979,7 @@
     // ---- 兔子 ----
     rabbit: {
       maxHp: 32000,          // 基础生命（v3.2.1：10000 → 32000，把单局拉到 60~90s）
-      atk: 3750,             // 基础攻击（v3.2.1：3000 → 3750，抵消拉长后的输出稀释）
+      atk: 4200,             // 基础攻击（v3.3：3750 → 4200，护盾化后重新配平）
       speed: [180, 320],     // 开局随机初速区间（"随机的一个力"）
 
       hammer: {
@@ -944,8 +994,8 @@
 
       // ---- 伤害模型：一律「基础攻击力 × 百分比」 ----
       // 全场只有 atk（基础攻击力）是绝对数值，其余攻击参数都是百分比。
-      // 3750 攻击 ÷ 32000 生命 → 系数 × 0.117 = 对方基础生命的百分之几。
-      // 锤击 0.70 × 3750 = 2625 ≈ 对方 6.6% 生命
+      // 4200 攻击 ÷ 32000 生命 → 系数 × 0.131 = 对方基础生命的百分之几。
+      // 锤击 0.70 × 4200 = 2940 ≈ 对方 7.7% 生命
       dmgAtkRatio: 0.70,
 
       // ---- 破釜沉舟：生命 < 20% 触发，全局只有 3 次 ----
@@ -955,7 +1005,7 @@
         lockDur: 2.0,        // 锁血 2 秒（期间不掉血）
         freeze: 3.0,         // 冰冻 3 秒（双方面对面对峙，停止运动）
         iceDur: 3.4,         // 冰岛背景持续时间，结束后关闭
-        dmgAtkRatio: 2.40,   // 冰岛冲击总伤害 = 2.40 × 基础攻击 = 9000 ≈ 对方 22.5% 生命
+        dmgAtkRatio: 2.143,  // 冰岛冲击总伤害 = 2.143 × 基础攻击 ≈ 9000（对方 23.7% 生命）
         ticks: 6,            // 在持续时间内分 6 段结算（总伤害不变，单段更小）
         tickGap: 0.5,        // 每段间隔 0.5s（6 段 × 0.5s ≈ 覆盖冰冻的 3s）
         healRatio: 0.30,     // 释放瞬间回血 = 30% × 此前累计造成的伤害
@@ -965,9 +1015,9 @@
 
     // ---- 史莱姆 ----
     slime: {
-      // 基础生命比兔子高 25%（40000 / 32000）：兔子多出 3 次冰岛冲击（共 3×9000）
+      // 基础生命比兔子高 19%（38000 / 32000）：兔子多出 3 次冰岛冲击（共 3×9000）
       // 和 3 次锁血，史莱姆只能靠血量和吸血硬吃，这一项是平衡的核心旋钮
-      maxHp: 40000,
+      maxHp: 38000,
       atk: 3000,
       speed: [180, 320],
 
@@ -1077,6 +1127,14 @@
     f1: '__IMG_F1__'
   };
 
+  // v3.3 F1 BGM：a = 第一段（律动）/ b = 第二段（脉冲推进）/ r = 发车 riser / c = 冲线主段
+  const AUD_SRC = {
+    a: '__AUD_A__',
+    b: '__AUD_B__',
+    r: '__AUD_R__',
+    c: '__AUD_C__'
+  };
+
   const cv = document.getElementById('cv');
   const ctx = cv.getContext('2d');
   const stage = document.getElementById('stage');
@@ -1121,7 +1179,107 @@
     SFX.out.gain.value = SFX.muted ? 0 : 0.55;
     const comp = SFX.ctx.createDynamicsCompressor();
     SFX.out.connect(comp).connect(SFX.ctx.destination);
+    useDefaultOutput();
+    BGM.init();
   }
+
+  // v3.3 音频输出：永远跟随系统默认设备。
+  // AudioContext 用 sinkId=''（空串 = 系统默认）——换耳机/换扬声器后不用刷新页面。
+  // 语音播报走 speechSynthesis，浏览器本身就只走系统默认输出，这里不指定任何设备。
+  function useDefaultOutput() {
+    try {
+      if (SFX.ctx && SFX.ctx.setSinkId) SFX.ctx.setSinkId('');
+    } catch (e) { }
+  }
+
+  function onAudioDeviceChange() {
+    useDefaultOutput();
+    if (SFX.ctx && SFX.ctx.state === 'suspended') SFX.ctx.resume();
+    // 设备变化后语音列表可能失效：取消当前朗读并重新挑一次中文音色
+    if (window.speechSynthesis) {
+      try { window.speechSynthesis.cancel(); } catch (e) { }
+      if (typeof initTTS === 'function') initTTS();
+    }
+  }
+
+  if (navigator.mediaDevices && navigator.mediaDevices.addEventListener) {
+    navigator.mediaDevices.addEventListener('devicechange', onAudioDeviceChange);
+  }
+
+  // ==========================================================================
+  //  v3.3  F1 BGM（Web Audio，按阶段交叉淡入淡出）
+  //   a → 灯 1；b → 灯 3；r → GO；c → 冲线
+  // ==========================================================================
+  const BGM = {
+    on: true, buf: {}, cur: null, curGain: null, curKey: '', want: '', started: false,
+    b64buf(uri) {
+      const bin = atob(uri.slice(uri.indexOf(',') + 1));
+      const n = bin.length, bytes = new Uint8Array(n);
+      for (let i = 0; i < n; i++) bytes[i] = bin.charCodeAt(i);
+      return bytes.buffer;
+    },
+    init() {
+      if (!SFX.ctx || this.started) return;
+      this.started = true;
+      this.master = SFX.ctx.createGain();
+      this.master.gain.value = this.on ? 0.9 : 0;
+      this.master.connect(SFX.ctx.destination);
+      for (const k in AUD_SRC) {
+        (function (key, self) {
+          let ab;
+          try { ab = self.b64buf(AUD_SRC[key]); } catch (e) { return; }
+          SFX.ctx.decodeAudioData(ab, function (buf) {
+            self.buf[key] = buf;
+            if (self.want === key) self.cue(key);       // 解码完补播
+          }, function () {});
+        })(k, this);
+      }
+    },
+    cue(key) {
+      this.want = key;
+      if (!SFX.ctx || !this.buf[key]) return;
+      const c = SFX.ctx, t = c.currentTime;
+      if (this.cur) {
+        const og = this.curGain, os = this.cur;
+        try {
+          og.gain.cancelScheduledValues(t);
+          og.gain.setValueAtTime(og.gain.value, t);
+          og.gain.linearRampToValueAtTime(0.0001, t + 0.2);
+          os.stop(t + 0.24);
+        } catch (e) { }
+      }
+      const src = c.createBufferSource();
+      src.buffer = this.buf[key];
+      src.loop = (key === 'a' || key === 'b');
+      const g = c.createGain();
+      g.gain.setValueAtTime(0.0001, t);
+      g.gain.linearRampToValueAtTime(1, t + 0.18);
+      src.connect(g);
+      g.connect(this.master);
+      src.start(t);
+      this.cur = src; this.curGain = g; this.curKey = key;
+    },
+    stop(fast) {
+      this.want = '';
+      if (!SFX.ctx || !this.cur) return;
+      const c = SFX.ctx, t = c.currentTime, d = fast ? 0.08 : 0.3;
+      const og = this.curGain, os = this.cur;
+      try {
+        og.gain.cancelScheduledValues(t);
+        og.gain.setValueAtTime(og.gain.value, t);
+        og.gain.linearRampToValueAtTime(0.0001, t + d);
+        os.stop(t + d + 0.05);
+      } catch (e) { }
+      this.cur = null; this.curGain = null; this.curKey = '';
+    },
+    setOn(v) {
+      this.on = v;
+      if (this.master) this.master.gain.value = v ? 0.9 : 0;
+    }
+  };
+
+  window.__sfx = SFX;
+  window.__bgm = BGM;
 
   function noise(dur) {
     const sr = SFX.ctx.sampleRate, len = Math.ceil(sr * dur);
@@ -1325,7 +1483,8 @@
       stun: 0, flash: 0, shake: 0, squash: 0, frozen: 0,
       dealt: 0, taken: 0, healed: 0, hits: 0,
       dmgLog: [], sky: 0, invuln: 0,
-      buffHp: 0, buffAtk: 0          // v3.0：摇摆鸭增益（额外最大生命 / 攻击加成）
+      buffHp: 0, buffAtk: 0,         // v3.0：摇摆鸭增益（护盾量 / 攻击加成）
+      shield: 0, shieldMax: 0        // v3.3：鸭之祝福改成护盾，先扣盾再扣血
     };
     const im = img[key];
     const fit = () => {
@@ -1449,7 +1608,7 @@
       f.hp = f.maxHp; f.stun = 0; f.flash = 0; f.shake = 0; f.squash = 0; f.frozen = 0;
       f.dealt = 0; f.taken = 0; f.healed = 0; f.hits = 0; f.dmgLog = [];
       f.sky = 0; f.invuln = 0;
-      f.buffHp = 0; f.buffAtk = 0;
+      f.buffHp = 0; f.buffAtk = 0; f.shield = 0; f.shieldMax = 0;
       spawn(f);
     }
     R.on = false; R.t = 0; R.idle = 1.0; R.ang = -Math.PI / 2; R.hitDone = false; R.tail = 0;
@@ -1471,19 +1630,22 @@
     duck.face = 1;
 
     buff.target = null; buff.hp = 0; buff.atk = 0; buff.round = 0; buff.prev = null;
+    biliCount = 0;
     closeBili(true);
 
     // ---- 苹果 / F1：全部归零 ----
     APL.phase = 'idle'; APL.rolled = false; APL.t = 0; APL.lit = 0;
-    APL.carX = 0; APL.carY = 0; APL.triggers = 0;
+    APL.carX = 0; APL.carY = 0; APL.triggers = 0; APL.uiAcc = 0;
+    BGM.stop(true);
     paintLamps();
+    paintStrip();
     const _f1b = document.getElementById('f1Board');
     const _f1s = document.getElementById('f1Strip');
     const _f1t = document.getElementById('bandTop');
     const _f1u = document.getElementById('bandBot');
     const _koe = document.getElementById('koText');
     if (_f1b) _f1b.classList.remove('show');
-    if (_f1s) _f1s.classList.remove('show');
+    if (_f1s) _f1s.classList.remove('count');
     if (_f1t) _f1t.classList.remove('show');
     if (_f1u) _f1u.classList.remove('show');
     if (_koe) _koe.textContent = 'K.O.';
@@ -1546,6 +1708,26 @@
       const floor = target.maxHp * CFG.rabbit.ult.hpThreshold;
       // 已经压在线上了就完全免伤，否则同一帧的第二下会直接打穿这条线
       amount = target.hp > floor ? Math.min(amount, target.hp - floor) : 0;
+    }
+
+    // v3.3 鸭之祝福 = 护盾：伤害先打蓝条，蓝条空了才扣血
+    let absorbed = 0;
+    if (target.shield > 0 && amount > 0) {
+      absorbed = Math.min(target.shield, amount);
+      target.shield -= absorbed;
+      amount -= absorbed;
+      if (absorbed >= 1) {
+        addNum(target.x + rand(-16, 16), target.y - target.hh - 44,
+          '护盾 -' + Math.round(absorbed), '#5cc8ff', 19);
+        fx.rings.push({ x: target.x, y: target.y, t: 0, dur: 0.3, r0: 6, r1: 56, color: '#8fdcff', w: 3 });
+      }
+      target.taken += absorbed;
+      target.dmgLog.push({ t: clock, amount: absorbed });
+    }
+    if (amount <= 0) {
+      target.flash = 0.14; target.shake = 0.18; target.squash = 0.12;
+      sfxHit(false);
+      return 0;
     }
 
     const before = target.hp;
@@ -2010,24 +2192,24 @@
   function clearBuff() {
     for (const f of fighters) {
       if (!f.buffHp && !f.buffAtk) continue;
-      const extra = f.buffHp;
       f.maxHp = f.cfg.maxHp;
       f.atk = f.cfg.atk;
       f.buffHp = 0; f.buffAtk = 0;
-      f.hp = clamp(f.hp - extra, 0, f.maxHp);
+      f.shield = 0; f.shieldMax = 0;     // 祝福失效 → 蓝条直接消失
     }
     buff.target = null; buff.hp = 0; buff.atk = 0;
   }
 
   // 幂等：先全部还原，再按 (hpB, atkB) 给 target 上增益
+  // v3.3：生命加成不再是「加最大生命」，而是同等数值的护盾（先扣盾再扣血）
   function applyBuff(target, hpB, atkB) {
     clearBuff();
     const add = Math.round(target.cfg.maxHp * hpB);
-    target.maxHp = target.cfg.maxHp + add;
+    target.shieldMax = add;
+    target.shield = add;
     target.atk = Math.round(target.cfg.atk * (1 + atkB));
     target.buffHp = add;
     target.buffAtk = atkB;
-    target.hp = clamp(target.hp + add, 0, target.maxHp);
     buff.target = target; buff.hp = hpB; buff.atk = atkB;
   }
 
@@ -2060,6 +2242,7 @@
       });
     }
 
+    biliCount += 1;
     if (CFG.duck.buff.autoConfirm) return;   // 脚本批量跑：不弹窗
     openBili(target);
   }
@@ -2145,20 +2328,73 @@
     bar.classList.toggle('go', APL.phase === 'go');
   }
 
+  // 距离「能触发」还有多远：大招没用完就报剩余次数，用完了就按最近承伤估时间
+  function appleEta() {
+    if (over || rabbit.hp <= 0) return { lbl: '', txt: '—', unit: '' };
+    if (APL.rolled && APL.phase === 'idle') return { lbl: '本局未触发', txt: '—', unit: '' };
+    if (R.ultLeft > 0) {
+      return { lbl: '还差冰岛冲击', txt: String(R.ultLeft), unit: '次' };
+    }
+    const floor = rabbit.maxHp * CFG.apple.trigger.hpThreshold;
+    if (rabbit.hp <= floor) return { lbl: '条件已满足', txt: '待发车', unit: '' };
+    const win = 8;
+    let dmg = 0;
+    for (const d of rabbit.dmgLog) if (clock - d.t <= win) dmg += d.amount;
+    const rate = dmg / win;
+    if (rate < 20) return { lbl: '预计发车', txt: '—', unit: 's' };
+    const left = (rabbit.hp - floor) / rate;
+    return { lbl: '预计发车', txt: left > 99 ? '99+' : left.toFixed(1), unit: 's' };
+  }
+
   function paintStrip() {
     const strip = document.getElementById('f1Strip');
     if (!strip) return;
-    const on = APL.phase === 'count' || APL.phase === 'go';
-    strip.classList.toggle('show', on);
-    if (!on) return;
+    const counting = APL.phase === 'count' || APL.phase === 'go';
+    strip.classList.toggle('count', counting);
+    // 灯板升起来时把鸭子状态条收掉（两者都在顶部中间，会打架）
+    const chipEl = document.getElementById('duckChip');
+    if (chipEl) chipEl.classList.toggle('f1-off', counting);
+    const name = document.getElementById('f1Name');
+    const cond = document.getElementById('f1Cond');
+    const lbl = document.getElementById('f1Lbl');
     const num = document.getElementById('f1Left');
-    const tip = document.getElementById('f1Tip');
-    if (APL.phase === 'count') {
-      num.textContent = Math.max(0, appleTotal() - APL.t).toFixed(1);
-      tip.textContent = '灯灭前终结兔子，否则被撞飞';
-    } else {
+    const unit = document.getElementById('f1Unit');
+    const mini = document.getElementById('f1Mini');
+    if (mini) {
+      mini.classList.toggle('go', APL.phase === 'go');
+      for (let i = 0; i < mini.children.length; i++) {
+        mini.children[i].classList.toggle('on', i < APL.lit);
+      }
+    }
+    if (!counting) {
+      if (over || APL.phase === 'done') {
+        name.textContent = '苹果 · ' + (over === 'apple' ? '已冲线' : '已收车');
+        cond.textContent = over === 'apple' ? '方格旗，本局结束' : '本局结束';
+        lbl.textContent = '';
+        num.textContent = '—';
+        unit.textContent = '';
+        return;
+      }
+      const e = appleEta();
+      name.textContent = '苹果 · 中立';
+      cond.textContent = '兔子 ≤' + Math.round(CFG.apple.trigger.hpThreshold * 100)
+        + '% 血 + 冰岛冲击用尽';
+      lbl.textContent = e.lbl;
+      num.textContent = e.txt;
+      unit.textContent = e.unit;
+      return;
+    }
+    name.textContent = '苹果 · 发车';
+    if (APL.phase === 'go') {
+      cond.textContent = '赛车已发车';
+      lbl.textContent = '冲线倒计时';
       num.textContent = 'GO';
-      tip.textContent = '赛车已发车';
+      unit.textContent = '';
+    } else {
+      cond.textContent = '灯灭前终结兔子，否则被撞飞';
+      lbl.textContent = '发车倒计时';
+      num.textContent = Math.max(0, appleTotal() - APL.t).toFixed(1);
+      unit.textContent = 's';
     }
   }
 
@@ -2171,15 +2407,16 @@
     showBanner('苹果 · 发车倒计时');
     say('苹果，发车倒计时', true);
     sfxLight(1);
+    BGM.cue('a');                       // 第一段：低音律动，红灯 1 亮起时进
   }
 
   function abortApple() {
     if (APL.phase === 'idle' || APL.phase === 'done') return;
     APL.phase = 'done'; APL.lit = 0; APL.carX = 0;
     const board = document.getElementById('f1Board');
-    const strip = document.getElementById('f1Strip');
     if (board) board.classList.remove('show');
-    if (strip) strip.classList.remove('show');
+    BGM.stop();
+    paintStrip();
   }
 
   function goApple() {
@@ -2193,11 +2430,14 @@
     say('GO', true);
     sfxGo();
     shake(1.4);
+    BGM.cue('r');                       // 发车：1.8 秒上升段，正好铺到冲线
   }
 
   function appleFinish() {
     if (over) return;
     APL.phase = 'done'; APL.lit = 0;
+    BGM.cue('c');                       // 冲线：直接进主段，结算页继续放
+    paintStrip();
     const board = document.getElementById('f1Board');
     const strip = document.getElementById('f1Strip');
     if (board) board.classList.remove('show');
@@ -2210,6 +2450,7 @@
     slime.stun = Math.max(slime.stun, 1.5);
 
     over = 'apple'; overT = 0; mvpOn = false;
+    paintStrip();
     closeBili(true);
     sfxKO(); shake(4.2);
     document.getElementById('koText').textContent = 'FINISH';
@@ -2221,13 +2462,20 @@
   }
 
   function updateApple(dt) {
+    // 状态条常驻：不管有没有触发，都在标题下面刷新「中立 / 预计发车」
+    APL.uiAcc = (APL.uiAcc || 0) + dt;
+    const tickUI = APL.uiAcc >= 0.1;
+    if (tickUI) APL.uiAcc = 0;
+
     if (APL.phase === 'idle') {
+      if (tickUI) paintStrip();
       if (APL.rolled || over) return;
       const T = CFG.apple.trigger;
       if (rabbit.hp > 0 && R.ultLeft <= T.minUltLeft
           && rabbit.hp <= rabbit.maxHp * T.hpThreshold) {
         APL.rolled = true;                      // 只掷一次骰子
         if (Math.random() < T.chance) startApple();
+        else paintStrip();
       }
       return;
     }
@@ -2238,6 +2486,8 @@
         APL.lit = lit;
         paintLamps();
         sfxLight(lit);
+        // 第 3 盏灯亮 → 切到第二段（脉冲推进），一直循环到发车
+        if (lit === 3) BGM.cue('b');
       }
       paintStrip();
       if (APL.t >= appleTotal()) goApple();
@@ -2457,7 +2707,25 @@
     }
 
     ctx.save();
-    if (dying) ctx.globalAlpha = 0.3;
+    if (dying) {
+      // v3.3：血量归零就地倒下，不再画成半透明虚影
+      ctx.translate(f.x, f.y + f.hh * 0.86);
+      ctx.rotate(f.face * 1.46);
+      ctx.drawImage(img[f.key], -f.hw * 1.02, -f.hh * 1.72, f.dw, f.dh);
+      ctx.restore();
+      // 倒地扬尘
+      ctx.save();
+      ctx.globalAlpha = 0.5;
+      ctx.fillStyle = 'rgba(255,255,255,.75)';
+      for (let i = 0; i < 3; i++) {
+        const r = 10 + i * 7 + ((clock * 26) % 12);
+        ctx.beginPath();
+        ctx.ellipse(f.x + (i - 1) * f.hw * 0.7, f.y + f.hh * 0.86, r, r * 0.42, 0, 0, Math.PI * 2);
+        ctx.fill();
+      }
+      ctx.restore();
+      return;
+    }
     ctx.translate(f.x + ox, f.y + oy + floatY);
     if (sq > 0) ctx.scale(1 + 0.1 * sq, 1 - 0.1 * sq);
     if (f.face < 0) ctx.scale(-1, 1);
@@ -2976,11 +3244,13 @@
       + '<div class="who">兔子<small id="statA">生命 ' + fmt(CFG.rabbit.maxHp) + ' · 攻击 ' + fmt(CFG.rabbit.atk) + '</small></div>'
       + '<span class="duck-badge" id="duckBadgeA"><img id="duckBadgeImgA" alt=""></span></div>'
       + '<div class="buff-line" id="buffA"></div>'
-      + '<div class="bar" id="barA"><i></i><b>' + fmt(CFG.rabbit.maxHp) + '</b></div>'
+      + '<div class="bar" id="barA"><i></i><em class="sh"></em><b>' + fmt(CFG.rabbit.maxHp) + '</b></div>'
       + '<div class="stat"><span id="hpA">' + fmt(CFG.rabbit.maxHp) + '</span><span id="dpsA">DPS 0</span></div>'
       + '<div class="skills">'
-      + skillCard('skHammer', ICON.hammer, '巨锤环绕',
-          fmt(atkDmg(rabbit, CFG.rabbit.dmgAtkRatio)) + ' 伤害 · ' + CFG.rabbit.hammer.period + 's 一圈')
+      + skillCard('skApple', '<img class="sk-img" src="' + IMG_SRC.apple + '" alt="">',
+          '苹果 · 发车倒计时',
+          '5 盏 × ' + CFG.apple.lightStep + 's · ' + Math.round(CFG.apple.trigger.hpThreshold * 100)
+          + '% 血 + 大招用尽')
       + skillCard('skUlt', ICON.ice, '冰岛冲击',
           fmt(atkDmg(rabbit, CFG.rabbit.ult.dmgAtkRatio)) + ' · '
           + CFG.rabbit.ult.ticks + ' 段 · 回血 ' + Math.round(CFG.rabbit.ult.healRatio * 100) + '%')
@@ -2994,7 +3264,7 @@
       + '<div class="who">史莱姆<small id="statB">生命 ' + fmt(CFG.slime.maxHp) + ' · 攻击 ' + fmt(CFG.slime.atk) + '</small></div>'
       + '<span class="duck-badge" id="duckBadgeB"><img id="duckBadgeImgB" alt=""></span></div>'
       + '<div class="buff-line" id="buffB"></div>'
-      + '<div class="bar" id="barB"><i></i><b>' + fmt(CFG.slime.maxHp) + '</b></div>'
+      + '<div class="bar" id="barB"><i></i><em class="sh"></em><b>' + fmt(CFG.slime.maxHp) + '</b></div>'
       + '<div class="stat"><span id="hpB">' + fmt(CFG.slime.maxHp) + '</span><span id="dpsB">DPS 0</span></div>'
       + '<div class="skills">'
       + skillCard('skMoral', ICON.moral, '站在道德制高点',
@@ -3024,11 +3294,22 @@
 
     for (const pair of [[rabbit, 'A'], [slime, 'B']]) {
       const f = pair[0], suf = pair[1];
-      const ratio = clamp(f.hp / f.maxHp, 0, 1);
+      // v3.3：红条 = 生命，蓝条 = 护盾，两者共用「基础生命 + 护盾上限」这把尺
+      const scale = Math.max(1, f.cfg.maxHp + (f.shieldMax || 0));
+      const hpW = clamp(f.hp / scale, 0, 1) * 100;
+      const shW = clamp(f.shield / scale, 0, 1) * 100;
       const bar = document.getElementById('bar' + suf);
-      bar.querySelector('i').style.width = (ratio * 100).toFixed(1) + '%';
-      bar.querySelector('b').textContent = fmt(f.hp);
-      document.getElementById('hp' + suf).textContent = fmt(f.hp) + ' / ' + fmt(f.maxHp);
+      bar.querySelector('i').style.width = hpW.toFixed(1) + '%';
+      const shEl = bar.querySelector('.sh');
+      if (shEl) {
+        shEl.style.left = hpW.toFixed(1) + '%';
+        shEl.style.width = shW.toFixed(1) + '%';
+        shEl.style.display = shW > 0.15 ? 'block' : 'none';
+      }
+      bar.querySelector('b').textContent =
+        f.shield > 0 ? fmt(f.hp) + ' +' + fmt(f.shield) : fmt(f.hp);
+      document.getElementById('hp' + suf).textContent =
+        fmt(f.hp) + (f.shield > 0 ? ' +' + fmt(f.shield) + '盾' : '') + ' / ' + fmt(f.cfg.maxHp);
       document.getElementById('dps' + suf).textContent = 'DPS ' + fmt(clock > 0.5 ? f.dealt / clock : 0);
       const stEl = document.getElementById('stat' + suf);
       if (stEl) stEl.textContent = '生命 ' + fmt(f.maxHp) + ' · 攻击 ' + fmt(f.atk);
@@ -3036,15 +3317,25 @@
       if (blEl) {
         const on = buff.target === f;
         blEl.classList.toggle('on', on);
-        if (on) blEl.textContent = '鸭之祝福 生命+' + Math.round(buff.hp * 100) + '% 攻击+' + Math.round(buff.atk * 100) + '%';
+        if (on) blEl.textContent = '鸭之祝福 护盾+' + Math.round(buff.hp * 100) + '% 攻击+' + Math.round(buff.atk * 100) + '%';
       }
     }
 
-    const HM = CFG.rabbit.hammer;
-    if (R.on) setSkill('skHammer', 'active', '挥击中', (HM.dur - R.t).toFixed(1) + 's', 1 - R.t / HM.dur);
-    else {
-      const left = Math.max(0, HM.period - R.idle);
-      setSkill('skHammer', left <= 0.05 ? 'ready' : '', left <= 0.05 ? '就绪' : '冷却', left.toFixed(1) + 's', 1 - left / HM.period);
+    // 苹果发车（兔子二技能，占原来巨锤那张卡的位置）
+    if (APL.phase === 'count') {
+      setSkill('skApple', 'active', '发车倒计时', (appleTotal() - APL.t).toFixed(1) + 's',
+        1 - APL.t / appleTotal());
+    } else if (APL.phase === 'go') {
+      setSkill('skApple', 'active', '冲线中', 'GO', 1);
+    } else if (APL.phase === 'done') {
+      setSkill('skApple', '', over === 'apple' ? '已冲线' : '已结束', '—', over === 'apple' ? 1 : 0);
+    } else {
+      const e = appleEta();
+      const floor = rabbit.maxHp * CFG.apple.trigger.hpThreshold;
+      const near = R.ultLeft > 0 ? 0
+        : clamp(1 - (rabbit.hp - floor) / Math.max(1, rabbit.maxHp - floor), 0, 1);
+      setSkill('skApple', R.ultLeft > 0 ? '' : 'ready',
+        e.lbl || '待触发', e.txt + (e.unit || ''), near);
     }
 
     const ultTag = R.ultLeft + '/' + CFG.rabbit.ult.uses;
@@ -3120,9 +3411,13 @@
     document.getElementById('detailA').innerHTML =
       '<h3>兔子 · 实时数据</h3>'
       + rowBar('生命', rabbit.hp / rabbit.maxHp, fmt(rabbit.hp) + ' / ' + fmt(rabbit.maxHp))
-      + rowBar('锤击（本次）', rabbitDamage() / rabbit.maxHp, fmt(rabbitDamage()))
+      + rowBar('普攻（本次）', rabbitDamage() / rabbit.maxHp, fmt(rabbitDamage()))
       + kv('基础攻击', fmt(rabbit.atk))
-      + kv('锤击公式', Math.round(CFG.rabbit.dmgAtkRatio * 100) + '% × 攻击')
+      + kv('普攻公式', Math.round(CFG.rabbit.dmgAtkRatio * 100) + '% × 攻击')
+      + kv('苹果发车', APL.phase === 'idle'
+          ? (appleEta().lbl + ' ' + appleEta().txt + appleEta().unit)
+          : (APL.phase === 'count' ? '倒计时 ' + (appleTotal() - APL.t).toFixed(1) + 's'
+             : APL.phase === 'go' ? '冲线中' : '已结束'))
       + kv('状态', tagOf(rabbit))
       + kv('输出 / 承伤', fmt(rabbit.dealt) + ' / ' + fmt(rabbit.taken))
       + kv('命中次数', rabbit.hits + ' 次')
@@ -3164,6 +3459,7 @@
     atk: CFG.duck.buff.atkDefault
   };
   const bili = { open: false, target: null };
+  let biliCount = 0;          // 本局弹窗次数：第 2 次起 3 秒自动结算
   const biliEl = id => document.getElementById(id);
 
   // 弹窗是固定 1010×600 的设计稿，屏幕不够就整卡等比缩放，保证版式一模一样
@@ -3201,6 +3497,32 @@
     if (which === 'info') refreshBiliInfo();
   }
 
+  // ---- v3.3 弹窗自动结算（同一局第二次起，3 秒后按上次增益走） ----
+  let autoRAF = 0, autoEnd = 0;
+  function stopAuto() {
+    if (autoRAF) cancelAnimationFrame(autoRAF);
+    autoRAF = 0;
+    const el = document.getElementById('biliAuto');
+    if (el) el.classList.remove('on');
+  }
+  function startAuto() {
+    const el = document.getElementById('biliAuto');
+    const bar = document.getElementById('biliAutoBar');
+    const num = document.getElementById('biliAutoNum');
+    if (!el || !bar) return;
+    el.classList.add('on');
+    const DUR = 3.0;
+    autoEnd = performance.now() + DUR * 1000;
+    const step = function () {
+      const left = Math.max(0, (autoEnd - performance.now()) / 1000);
+      bar.style.transform = 'scaleX(' + (left / DUR).toFixed(3) + ')';
+      if (num) num.textContent = left.toFixed(1);
+      if (left <= 0) { stopAuto(); biliEl('biliConfirm').click(); return; }
+      autoRAF = requestAnimationFrame(step);
+    };
+    autoRAF = requestAnimationFrame(step);
+  }
+
   function openBili(target) {
     bili.open = true;
     bili.target = target;
@@ -3227,11 +3549,15 @@
     mask.classList.add('show');
     sfxModalIn();
     updateUI(1);              // 弹窗一打开就把侧栏刷成增益后的数值
+    // 本局第一次弹窗让人自己调；第二次起 3 秒自动按上次的数值结算
+    stopAuto();
+    if (biliCount >= 2) startAuto();
   }
 
   let biliTimer = 0;
   function closeBili(instant) {
     bili.open = false;
+    stopAuto();
     const d = document.getElementById('designer');
     if (d) d.classList.remove('show');
     const m = document.getElementById('biliMask');
@@ -3547,6 +3873,7 @@
     this.textContent = '音效：' + (SFX.muted ? '关' : '开');
     this.classList.toggle('on', SFX.muted);
     if (SFX.out) SFX.out.gain.value = SFX.muted ? 0 : 0.55;
+    BGM.setOn(!SFX.muted);
     if (!SFX.muted) audioInit();
   });
 
@@ -3661,6 +3988,7 @@
 
   // force = true 时打断当前播报（用于大招 / 阵亡这种关键节点）
   function say(text, force) {
+    // 语音永远走系统默认输出（speechSynthesis 不支持指定设备）
     if (!TTS.on || !window.speechSynthesis) return;
     if (force) window.speechSynthesis.cancel();
     else if (window.speechSynthesis.speaking) return;
