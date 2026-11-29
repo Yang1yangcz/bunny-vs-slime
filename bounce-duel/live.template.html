@@ -3,10 +3,10 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>兔子 vs 史莱姆 vs 摇摆鸭 vs 苹果 · 实时演算 v3.3.4-Q弹版</title>
+<title>兔子 vs 史莱姆 vs 摇摆鸭 vs 苹果 · 实时演算 v3.3.5-Q弹版</title>
 <!--
   ============================================================================
-  兔子 vs 史莱姆 vs 摇摆鸭 vs 苹果 · 实时演算 v3.3.4-Q弹版
+  兔子 vs 史莱姆 vs 摇摆鸭 vs 苹果 · 实时演算 v3.3.5-Q弹版
   ----------------------------------------------------------------------------
   单文件，双击即可运行；所有图片以 base64 内联。
 
@@ -776,6 +776,11 @@
 
   /* ---------- 竖屏 / 窄屏：改成纵向排版的卡片 ---------- */
   @media (max-width:780px){
+    /* 竖屏：底部 dock 上下分两层，四个按钮不挤成一坨 */
+    .dock{bottom:8px;left:50% !important;right:auto !important;transform:translateX(-50%);
+      gap:6px;padding:5px 7px;border-width:2px}
+    .dock.left{bottom:52px}
+    .dock button{padding:5px 10px;font-size:12.5px;border-width:2px}
     .bili-scaler{
       transform:none !important;width:100%;
       display:flex;justify-content:center;align-items:flex-start;
@@ -880,7 +885,7 @@
           <div class="dt"><b id="duckName">摇摆鸭 · 中立</b><span id="duckState">撞击 0 / 20</span></div>
           <div class="dp"><i id="duckProg"></i></div>
         </div>
-        <div class="ver-chip">v3.3.4-Q</div>
+        <div class="ver-chip">v3.3.5-Q</div>
         <div class="banner" id="banner"></div>
         <div class="overlay" id="overlay">
           <div class="ko" id="koText">K.O.</div>
@@ -895,6 +900,7 @@
 
   <div class="dock left">
     <button id="btnDetail">详细数值</button>
+    <button id="btnRepo" title="打开 GitHub 项目主页">项目主页</button>
   </div>
 
   <div class="dock right">
@@ -4039,6 +4045,11 @@
   // 结算画面：点卡片外区域也能重开
   document.getElementById('overlay').addEventListener('click', (e) => {
     if (mvpOn && e.target.id === 'overlay') reset();
+  });
+
+  // 项目主页按钮：指向主仓库，不是 index.html 那个预览仓库
+  document.getElementById('btnRepo').addEventListener('click', function () {
+    window.open('https://github.com/Yang1yangcz/bunny-vs-slime', '_blank', 'noopener,noreferrer');
   });
 
   document.getElementById('btnDetail').addEventListener('click', function () {
