@@ -3,10 +3,10 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>兔子 vs 史莱姆 vs 摇摆鸭 vs 苹果 · 实时演算 v3.2</title>
+<title>兔子 vs 史莱姆 vs 摇摆鸭 vs 苹果 · 实时演算 v3.2.1</title>
 <!--
   ============================================================================
-  兔子 vs 史莱姆 vs 摇摆鸭 vs 苹果 · 实时演算 v3.2
+  兔子 vs 史莱姆 vs 摇摆鸭 vs 苹果 · 实时演算 v3.2.1
   ----------------------------------------------------------------------------
   单文件，双击即可运行；所有图片以 base64 内联。
 
@@ -17,8 +17,8 @@
 
   常用参数索引（都在 CFG 里）：
     arena.w / arena.h           战场尺寸（默认 1080 × 740）
-    rabbit.maxHp / rabbit.atk   兔子基础生命 / 攻击力（10000 / 3000）
-    rabbit.dmgAtkRatio          锤击 = 该值 × 基础攻击（0.70 → 2100 ≈ 21% 生命）
+    rabbit.maxHp / rabbit.atk   兔子基础生命 / 攻击力（32000 / 3750）
+    rabbit.dmgAtkRatio          锤击 = 该值 × 基础攻击（0.70 → 2625 ≈ 对方 6.6% 生命）
                                 ※ 全部伤害都是「基础攻击 × 百分比」，只有 atk 是数值
     rabbit.hammer.period        几秒抡一次（3.4）
     rabbit.ult.hpThreshold      低于多少血触发大招（0.20）
@@ -26,12 +26,12 @@
     rabbit.ult.freeze           冰冻时长（3 秒）
     rabbit.ult.iceDur           冰岛背景持续（3.4 秒）
     rabbit.ult.uses             全局可释放次数（3）
-    rabbit.ult.dmgAtkRatio      大招总伤害 = 该值 × 基础攻击（1.00 → 3000 ≈ 30% 生命）
-    rabbit.ult.ticks / tickGap  持续伤害段数 / 间隔（6 段 × 500，每 0.5s 跳一次）
+    rabbit.ult.dmgAtkRatio      大招总伤害 = 该值 × 基础攻击（2.40 → 9000 ≈ 对方 22.5% 生命）
+    rabbit.ult.ticks / tickGap  持续伤害段数 / 间隔（6 段 × 1500，每 0.5s 跳一次）
     rabbit.ult.healRatio        释放瞬间回血 = 该值 × 此前累计造成的伤害（0.30）
-    slime.maxHp / slime.atk     史莱姆基础生命 / 攻击力（12700 / 3000，比兔子高 27% 用来吃 3 次大招）
+    slime.maxHp / slime.atk     史莱姆基础生命 / 攻击力（40000 / 3000，比兔子高 25% 用来吃 3 次大招）
     slime.spit.period           几秒喷一组（3.0）
-    slime.spit.dmgAtkRatio      单球伤害 = 该值 × 基础攻击（0.62 → 1860 ≈ 18.6% 生命）
+    slime.spit.dmgAtkRatio      单球伤害 = 该值 × 基础攻击（0.62 → 1860 ≈ 兔子 5.8% 生命）
     slime.spit.speed            球速（430），越大越准
     slime.lifestealRatio        命中吸血 = 向上取整(实际伤害 × 该值)（0.10 → 约 255/次）
     slime.moral.cd / air        道德制高点 冷却 / 浮空时长（30 / 5）
@@ -58,6 +58,12 @@
   规则：摇摆鸭一开场就在场中央，半透明、可被撞动、可被锤子和史莱姆的球打到。
         撞击数一直累加；第一轮满 20 次、之后每轮 22 / 24 / 26… 次时结算，
         **结算那一击的撞击者的对手**获得增益（并清空上一次增益），直到分出胜负。
+
+  【v3.2 苹果 · F1 发车倒计时】
+    apple.trigger.hpThreshold   兔子血量低于这个比例才可能开赛（0.20）
+    apple.trigger.chance        满足条件后按这个概率开赛（0.85，每局只掷一次骰子）
+    apple.lights / lightStep    红盏数 / 每盏间隔秒（5 盏 × 1.5s = 7.5s 倒计时）
+    apple.carSpeed / carLen     赛车冲线速度 / 显示宽度
 
   【语音播报】
   用浏览器自带 TTS（speechSynthesis），播报技能释放、对轴、K.O. 和 MVP。
@@ -793,7 +799,7 @@
           <div class="dt"><b id="duckName">摇摆鸭 · 中立</b><span id="duckState">撞击 0 / 20</span></div>
           <div class="dp"><i id="duckProg"></i></div>
         </div>
-        <div class="ver-chip">v3.2</div>
+        <div class="ver-chip">v3.2.1</div>
         <div class="banner" id="banner"></div>
         <div class="overlay" id="overlay">
           <div class="ko" id="koText">K.O.</div>
@@ -922,8 +928,8 @@
 
     // ---- 兔子 ----
     rabbit: {
-      maxHp: 10000,          // 基础生命
-      atk: 3000,             // 基础攻击
+      maxHp: 32000,          // 基础生命（v3.2.1：10000 → 32000，把单局拉到 60~90s）
+      atk: 3750,             // 基础攻击（v3.2.1：3000 → 3750，抵消拉长后的输出稀释）
       speed: [180, 320],     // 开局随机初速区间（"随机的一个力"）
 
       hammer: {
@@ -938,8 +944,8 @@
 
       // ---- 伤害模型：一律「基础攻击力 × 百分比」 ----
       // 全场只有 atk（基础攻击力）是绝对数值，其余攻击参数都是百分比。
-      // 3000 攻击 ÷ 10000 生命 → 系数 × 0.30 = 对方基础生命的百分之几。
-      // 锤击 0.70 × 3000 = 2100 ≈ 对方 21% 生命
+      // 3750 攻击 ÷ 32000 生命 → 系数 × 0.117 = 对方基础生命的百分之几。
+      // 锤击 0.70 × 3750 = 2625 ≈ 对方 6.6% 生命
       dmgAtkRatio: 0.70,
 
       // ---- 破釜沉舟：生命 < 20% 触发，全局只有 3 次 ----
@@ -949,7 +955,7 @@
         lockDur: 2.0,        // 锁血 2 秒（期间不掉血）
         freeze: 3.0,         // 冰冻 3 秒（双方面对面对峙，停止运动）
         iceDur: 3.4,         // 冰岛背景持续时间，结束后关闭
-        dmgAtkRatio: 1.00,   // 冰岛冲击总伤害 = 1.00 × 基础攻击 = 3000 ≈ 对方 30% 生命
+        dmgAtkRatio: 2.40,   // 冰岛冲击总伤害 = 2.40 × 基础攻击 = 9000 ≈ 对方 22.5% 生命
         ticks: 6,            // 在持续时间内分 6 段结算（总伤害不变，单段更小）
         tickGap: 0.5,        // 每段间隔 0.5s（6 段 × 0.5s ≈ 覆盖冰冻的 3s）
         healRatio: 0.30,     // 释放瞬间回血 = 30% × 此前累计造成的伤害
@@ -959,14 +965,14 @@
 
     // ---- 史莱姆 ----
     slime: {
-      // 基础生命比兔子高 27%（12700 / 10000）：兔子多出 3 次冰岛冲击（共 3×3000）
+      // 基础生命比兔子高 25%（40000 / 32000）：兔子多出 3 次冰岛冲击（共 3×9000）
       // 和 3 次锁血，史莱姆只能靠血量和吸血硬吃，这一项是平衡的核心旋钮
-      maxHp: 12700,
+      maxHp: 40000,
       atk: 3000,
       speed: [180, 320],
 
       spit: {
-        period: 3.0,         // 每 3.0s 喷一组（停手从 10s 降到 5s，出手更密，单组伤害相应调低）
+        period: 3.0,         // 每 3.0s 喷一组（v3.2.1 实测保持 3.0 最平衡，不要随手放缓）
         chain: 0.34,         // 两连喷的间隔
         dmgAtkRatio: 0.62,   // 单球伤害 = 0.62 × 基础攻击 = 1860 ≈ 对方 18.6% 生命
         speed: 430,
@@ -1036,7 +1042,7 @@
         minUltLeft: 0        // 必须一次大招都不剩
       },
       lights: 5,             // 5 盏红灯
-      lightStep: 0.8,        // 每 0.8s 亮一盏 → 总倒计时 4s（见 CHANGELOG 的配平说明）
+      lightStep: 1.5,        // 每 1.5s 亮一盏 → 总倒计时 7.5s（对局 65s 后这个节奏才看得清）
       carLen: 430,           // 赛车显示宽度（车头朝左，从右侧冲入）
       carSpeed: 780,         // 冲线速度 px/s（慢一点才看得清）
       carMinY: 96            // 冲线时不贴边
@@ -2970,8 +2976,8 @@
       + '<div class="who">兔子<small id="statA">生命 ' + fmt(CFG.rabbit.maxHp) + ' · 攻击 ' + fmt(CFG.rabbit.atk) + '</small></div>'
       + '<span class="duck-badge" id="duckBadgeA"><img id="duckBadgeImgA" alt=""></span></div>'
       + '<div class="buff-line" id="buffA"></div>'
-      + '<div class="bar" id="barA"><i></i><b>10000</b></div>'
-      + '<div class="stat"><span id="hpA">10000</span><span id="dpsA">DPS 0</span></div>'
+      + '<div class="bar" id="barA"><i></i><b>' + fmt(CFG.rabbit.maxHp) + '</b></div>'
+      + '<div class="stat"><span id="hpA">' + fmt(CFG.rabbit.maxHp) + '</span><span id="dpsA">DPS 0</span></div>'
       + '<div class="skills">'
       + skillCard('skHammer', ICON.hammer, '巨锤环绕',
           fmt(atkDmg(rabbit, CFG.rabbit.dmgAtkRatio)) + ' 伤害 · ' + CFG.rabbit.hammer.period + 's 一圈')
@@ -2988,8 +2994,8 @@
       + '<div class="who">史莱姆<small id="statB">生命 ' + fmt(CFG.slime.maxHp) + ' · 攻击 ' + fmt(CFG.slime.atk) + '</small></div>'
       + '<span class="duck-badge" id="duckBadgeB"><img id="duckBadgeImgB" alt=""></span></div>'
       + '<div class="buff-line" id="buffB"></div>'
-      + '<div class="bar" id="barB"><i></i><b>10000</b></div>'
-      + '<div class="stat"><span id="hpB">10000</span><span id="dpsB">DPS 0</span></div>'
+      + '<div class="bar" id="barB"><i></i><b>' + fmt(CFG.slime.maxHp) + '</b></div>'
+      + '<div class="stat"><span id="hpB">' + fmt(CFG.slime.maxHp) + '</span><span id="dpsB">DPS 0</span></div>'
       + '<div class="skills">'
       + skillCard('skMoral', ICON.moral, '站在道德制高点',
           '浮空 ' + CFG.slime.moral.air + 's · 免疫全部伤害')
@@ -3239,12 +3245,12 @@
 
   // ---- 策划面板 ----
   const DESIGNER_ROWS = [
-    { k: '兔子 · 基础生命', p: 'rabbit.maxHp', min: 6000, max: 20000, step: 100 },
-    { k: '兔子 · 基础攻击', p: 'rabbit.atk', min: 1500, max: 6000, step: 50 },
+    { k: '兔子 · 基础生命', p: 'rabbit.maxHp', min: 8000, max: 80000, step: 500 },
+    { k: '兔子 · 基础攻击', p: 'rabbit.atk', min: 1500, max: 8000, step: 50 },
     { k: '兔子 · 锤击倍率 %', p: 'rabbit.dmgAtkRatio', min: 30, max: 140, step: 1, pct: true },
     { k: '兔子 · 大招回血 %', p: 'rabbit.ult.healRatio', min: 0, max: 80, step: 1, pct: true },
-    { k: '史莱姆 · 基础生命', p: 'slime.maxHp', min: 6000, max: 20000, step: 100 },
-    { k: '史莱姆 · 基础攻击', p: 'slime.atk', min: 1500, max: 6000, step: 50 },
+    { k: '史莱姆 · 基础生命', p: 'slime.maxHp', min: 8000, max: 90000, step: 500 },
+    { k: '史莱姆 · 基础攻击', p: 'slime.atk', min: 1500, max: 8000, step: 50 },
     { k: '史莱姆 · 单球倍率 %', p: 'slime.spit.dmgAtkRatio', min: 30, max: 120, step: 1, pct: true },
     { k: '史莱姆 · 历史回血 %', p: 'slime.history.healRatio', min: 0, max: 80, step: 1, pct: true },
     { k: '摇摆鸭 · 首轮撞击数', p: 'duck.hitsPerRound', min: 5, max: 80, step: 1 },
@@ -3382,6 +3388,14 @@
         setPath(r.p, getPathFrom(CFG0, r.p));
       });
       buildDesigner();
+      // v3.2.1：恢复默认也要真的生效——原来只改了 CFG，HUD 和场上还是旧数值
+      duckUI.hp = CFG.duck.buff.hpDefault;
+      duckUI.atk = CFG.duck.buff.atkDefault;
+      closeBili();
+      buildHud();
+      reset();
+      updateUI(1);
+      showBanner('已恢复默认数值');
     });
     biliEl('designer').addEventListener('click', function (e) {
       if (e.target === biliEl('designer')) biliEl('designer').classList.remove('show');
