@@ -3,10 +3,10 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>兔子 vs 史莱姆 vs 摇摆鸭 vs 苹果 · 实时演算 v3.3.3</title>
+<title>兔子 vs 史莱姆 vs 摇摆鸭 vs 苹果 · 实时演算 v3.3.4-Q弹版</title>
 <!--
   ============================================================================
-  兔子 vs 史莱姆 vs 摇摆鸭 vs 苹果 · 实时演算 v3.3.3
+  兔子 vs 史莱姆 vs 摇摆鸭 vs 苹果 · 实时演算 v3.3.4-Q弹版
   ----------------------------------------------------------------------------
   单文件，双击即可运行；所有图片以 base64 内联。
 
@@ -64,6 +64,13 @@
     apple.trigger.chance        满足条件后按这个概率开赛（0.85，每局只掷一次骰子）
     apple.lights / lightStep    红盏数 / 每盏间隔秒（5 盏 × 1.4s = 7.0s 倒计时）
     apple.carSpeed / carLen     赛车冲线速度 / 显示宽度（近满屏，从右侧冲入）
+
+  【v3.3.4-Q弹版 兔子果冻】
+    rabbit.jelly.k / damp       弹簧刚度 / 基础阻尼（ζ≈0.25，1~2 次回弹）
+    rabbit.jelly.hitImpulse     受击冲量；bumpImpulse 撞击冲量
+    rabbit.jelly.growPerBall    每吃一粒史莱姆球体积 +4.5%
+    rabbit.jelly.growMax        体积上限 1.45 倍
+    rabbit.jelly.ballsToMax     吃满 10 粒弹性拉满（阻尼 12.5→5.0）
 
   【v3.3 鸭之祝福 = 护盾】
     duck.buff.hpDefault / atkDefault   护盾量 / 攻击加成（0.18 / 0.14）
@@ -873,7 +880,7 @@
           <div class="dt"><b id="duckName">摇摆鸭 · 中立</b><span id="duckState">撞击 0 / 20</span></div>
           <div class="dp"><i id="duckProg"></i></div>
         </div>
-        <div class="ver-chip">v3.3.3</div>
+        <div class="ver-chip">v3.3.4-Q</div>
         <div class="banner" id="banner"></div>
         <div class="overlay" id="overlay">
           <div class="ko" id="koText">K.O.</div>
@@ -1019,6 +1026,19 @@
         len: 178,            // 锤子显示长度
         hitR: 62,            // 锤头判定半径
         dashGap: 250         // 距离超过这个值就先冲刺贴身
+      },
+
+      // ---- v3.3.4-Q弹版：兔子果冻弹簧（欠阻尼谐振子，ζ≈0.25，1~2 次回弹）----
+      jelly: {
+        k: 340,              // 刚度（越大回弹越快）
+        damp: 12.5,          // 基础阻尼（越小越 Q；吃球后逐级降低）
+        dampMin: 5.0,        // 阻尼下限，防止永动
+        maxSq: 0.72,         // 形变上限（压扁/拉长的幅度）
+        hitImpulse: 9.5,     // 受击冲量
+        bumpImpulse: 6.0,    // 撞到史莱姆的冲量
+        growPerBall: 0.045,  // 每吃一粒球体积 +4.5%
+        growMax: 1.45,       // 体积上限 1.45 倍（再多会卡住场地）
+        ballsToMax: 10       // 吃满 10 粒达到最大弹性
       },
 
       // ---- 伤害模型：一律「基础攻击力 × 百分比」 ----
@@ -1518,6 +1538,8 @@
       dw: 1, dh: 1, hw: 1, hh: 1, rc: 1,
       x: 0, y: 0, vx: 0, vy: 0, sp: 0, face: side === 'left' ? 1 : -1,
       stun: 0, flash: 0, shake: 0, squash: 0, frozen: 0,
+      // v3.3.4-Q弹版：只有兔子用阻尼弹簧形变；其余角色仍走 squash 计时器
+      sq: 0, sqV: 0, grow: 1, eaten: 0,
       dealt: 0, taken: 0, healed: 0, hits: 0,
       dmgLog: [], sky: 0, invuln: 0,
       buffHp: 0, buffAtk: 0,         // v3.0：摇摆鸭增益（护盾量 / 攻击加成）
@@ -1528,10 +1550,11 @@
       const iw = im.naturalWidth, ih = im.naturalHeight;
       if (!iw) return;
       const maxSide = (side === 'left' ? 198 : 214) * 1.10;
-      const s = maxSide / Math.max(iw, ih);
+      const s = maxSide / Math.max(iw, ih) * f.grow;
       f.dw = iw * s; f.dh = ih * s;
       f.hw = f.dw / 2; f.hh = f.dh / 2;
-      f.rc = (f.hw + f.hh) / 2;
+      // v3.3.4-Q弹版：视觉变大，碰撞盒只跟 15%——否则一变大就疯狂吃球、平衡崩盘
+      f.rc = (f.hw + f.hh) / 2 / (1 + (f.grow - 1) * 0.85);
     };
     if (im.complete && im.naturalWidth) fit(); else im.addEventListener('load', fit);
     return f;
@@ -1645,6 +1668,7 @@
       // 每次重开都重新读一次 CFG，改完参数点「重新开局」即可生效
       f.maxHp = f.cfg.maxHp; f.atk = f.cfg.atk;
       f.hp = f.maxHp; f.stun = 0; f.flash = 0; f.shake = 0; f.squash = 0; f.frozen = 0;
+      f.sq = 0; f.sqV = 0; f.grow = 1; f.eaten = 0;
       f.dealt = 0; f.taken = 0; f.healed = 0; f.hits = 0; f.dmgLog = [];
       f.sky = 0; f.invuln = 0;
       f.buffHp = 0; f.buffAtk = 0; f.shield = 0; f.shieldMax = 0;
@@ -1728,6 +1752,50 @@
     return real;
   }
 
+  // ---- v3.3.4-Q弹版：兔子果冻弹簧 ----
+  // 欠阻尼谐振子：sq'' = -k·sq - c·sq'，吃球越多 c 越小、k 越大 → 越 Q 弹
+  function jellyDamp() {
+    const J = CFG.rabbit.jelly;
+    return Math.max(J.dampMin, J.damp - rabbit.eaten * (J.damp - J.dampMin) / J.ballsToMax);
+  }
+  function jellyK() {
+    const J = CFG.rabbit.jelly;
+    return J.k * (1 + rabbit.eaten * 0.05);
+  }
+  function jellyKick(power) {
+    const J = CFG.rabbit.jelly;
+    rabbit.sqV += Math.min(J.maxSq * 28, power * (1 + rabbit.eaten * 0.08));
+  }
+  function stepJelly(dt) {
+    if (rabbit.hp <= 0) { rabbit.sq *= 0.9; rabbit.sqV = 0; return; }
+    const k = jellyK(), c = jellyDamp();
+    rabbit.sqV += (-k * rabbit.sq - c * rabbit.sqV) * dt;
+    rabbit.sq = clamp(rabbit.sq + rabbit.sqV * dt, -CFG.rabbit.jelly.maxSq, CFG.rabbit.jelly.maxSq);
+    if (Math.abs(rabbit.sq) < 0.02 && Math.abs(rabbit.sqV) < 0.1) {
+      rabbit.sq = Math.sin(clock * 3.4) * 0.012 * rabbit.grow;
+    }
+  }
+  // 吃球：变大一档 + 更 Q 弹 + 弹一下
+  function rabbitEatBall() {
+    const J = CFG.rabbit.jelly;
+    if (rabbit.eaten >= J.ballsToMax * 2) { rabbit.sqV = 0; return; }
+    rabbit.eaten += 1;
+    const before = rabbit.grow;
+    rabbit.grow = Math.min(J.growMax, 1 + rabbit.eaten * J.growPerBall);
+    if (rabbit.grow !== before) {
+      const iw = img.a.naturalWidth, ih = img.a.naturalHeight;
+      if (iw && ih) {
+        const sc = 198 * 1.10 / Math.max(iw, ih) * rabbit.grow;
+        rabbit.dw = iw * sc; rabbit.dh = ih * sc;
+        rabbit.hw = rabbit.dw / 2; rabbit.hh = rabbit.dh / 2;
+        rabbit.rc = (rabbit.hw + rabbit.hh) / 2 / (1 + (rabbit.grow - 1) * 0.85);
+      }
+    }
+    jellyKick(11);
+    fx.rings.push({ x: rabbit.x, y: rabbit.y, t: 0, dur: 0.34, r0: 8, r1: 62, color: '#ffd166', w: 3 });
+    addNum(rabbit.x, rabbit.y - rabbit.hh - 52, '果冻 +' + rabbit.eaten, '#ffcf4d', 17);
+  }
+
   function damage(target, amount, opt) {
     opt = opt || {};
     if (over || target.hp <= 0) return 0;
@@ -1767,6 +1835,7 @@
     }
     if (amount <= 0) {
       target.flash = 0.14; target.shake = 0.18; target.squash = 0.12;
+      if (target === rabbit) jellyKick(CFG.rabbit.jelly.hitImpulse * 0.6);
       sfxHit(false);
       return 0;
     }
@@ -1785,6 +1854,7 @@
     fx.rings.push({ x: target.x, y: target.y, t: 0, dur: 0.32, r0: 4, r1: 48, color: '#ffffff', w: 2.4 });
 
     target.flash = 0.2; target.shake = 0.3; target.squash = 0.24;
+    if (target === rabbit) jellyKick(CFG.rabbit.jelly.hitImpulse * (big ? 1.5 : 1));
     sfxHit(big);
 
     if (target.hp <= 0) {
@@ -2052,6 +2122,7 @@
           slime.hits++;
           heal(slime, Math.ceil(dealt * CFG.slime.lifestealRatio), '#2f9e3f');
         }
+        rabbitEatBall();
         blobs.splice(i, 1);
         continue;
       }
@@ -2593,6 +2664,8 @@
     const s = va - vb;
     a.vx -= s * nx; a.vy -= s * ny;
     b.vx += s * nx; b.vy += s * ny;
+    if (a === rabbit) jellyKick(CFG.rabbit.jelly.bumpImpulse + s * 0.01);
+    if (b === rabbit) jellyKick(CFG.rabbit.jelly.bumpImpulse + s * 0.01);
     if (a.sp) keepSpeed(a);
     if (b.sp) keepSpeed(b);
   }
@@ -2655,6 +2728,7 @@
     }
 
     updateRabbit(dt);
+    stepJelly(dt);
     updateSlime(dt);
     updateDuck(dt);
     updateBlobs(dt);
@@ -2732,7 +2806,8 @@
     const sk = f.shake > 0 ? f.shake / 0.3 : 0;
     const ox = sk ? Math.sin(clock * 86) * 4.4 * sk : 0;
     const oy = sk ? Math.cos(clock * 71) * 2.6 * sk : 0;
-    const sq = f.squash > 0 ? f.squash / 0.24 : 0;
+    const isJelly = f === rabbit;
+    const sq = isJelly ? f.sq : (f.squash > 0 ? f.squash / 0.24 : 0);
     const floatY = f.sky > 0 ? -56 - Math.sin(clock * 2.4) * 6 : 0;
 
     ctx.save();
@@ -2776,7 +2851,14 @@
       return;
     }
     ctx.translate(f.x + ox, f.y + oy + floatY);
-    if (sq > 0) ctx.scale(1 + 0.1 * sq, 1 - 0.1 * sq);
+    if (isJelly) {
+      const sp = Math.hypot(f.vx, f.vy);
+      const dir = sp > 30 ? Math.abs(f.vx) / sp : 0.55;
+      const ax = sq * dir, ay = sq * (1 - dir);
+      const kx = 1 + ax * 0.55, ky = 1 - ay * 0.55;
+      ctx.scale(kx / Math.max(0.55, kx * ky), ky / Math.max(0.55, kx * ky));
+      ctx.rotate(f.sq * 0.16);
+    } else if (sq > 0) ctx.scale(1 + 0.1 * sq, 1 - 0.1 * sq);
     if (f.face < 0) ctx.scale(-1, 1);
     ctx.drawImage(img[f.key], -f.hw, -f.hh, f.dw, f.dh);
     ctx.restore();
@@ -3398,7 +3480,10 @@
         fmt(f.hp) + (f.shield > 0 ? ' +' + fmt(f.shield) + '盾' : '') + ' / ' + fmt(f.cfg.maxHp);
       document.getElementById('dps' + suf).textContent = 'DPS ' + fmt(clock > 0.5 ? f.dealt / clock : 0);
       const stEl = document.getElementById('stat' + suf);
-      if (stEl) stEl.textContent = '生命 ' + fmt(f.maxHp) + ' · 攻击 ' + fmt(f.atk);
+      if (stEl) {
+        stEl.textContent = '生命 ' + fmt(f.maxHp) + ' · 攻击 ' + fmt(f.atk)
+          + (f === rabbit && f.eaten ? ' · 果冻 ×' + f.eaten + ' (' + Math.round(f.grow * 100) + '%)' : '');
+      }
       const blEl = document.getElementById('buff' + suf);
       if (blEl) {
         const on = buff.target === f;
@@ -4023,6 +4108,11 @@
           buffed: buff.target ? buff.target.side : null,
           firstAt: +duck.firstAt.toFixed(1)
         },
+        jelly: {
+          eaten: rabbit.eaten, grow: +rabbit.grow.toFixed(3),
+          sq: +rabbit.sq.toFixed(3), sqV: +rabbit.sqV.toFixed(3),
+          damp: +jellyDamp().toFixed(2)
+        },
         apple: {
           phase: APL.phase,
           triggers: APL.triggers,
@@ -4042,6 +4132,8 @@
     },
     // 手动结算一次（不等 20 次撞击），hitter = 'rabbit' | 'slime'
     settle(hitter) { settleDuckBuff(hitter === 'slime' ? slime : rabbit); },
+    // v3.3.4-Q弹版：手动喂球
+    eatBall() { rabbitEatBall(); },
     // v3.2 苹果：强制发车 / 直接 GO
     forceApple() { APL.rolled = true; startApple(); },
     goAppleNow() { if (APL.phase === 'count') goApple(); },
