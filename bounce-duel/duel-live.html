@@ -3,10 +3,10 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>兔子 vs 史莱姆 vs 摇摆鸭 vs 苹果 · 实时演算 v3.3</title>
+<title>兔子 vs 史莱姆 vs 摇摆鸭 vs 苹果 · 实时演算 v3.3.1</title>
 <!--
   ============================================================================
-  兔子 vs 史莱姆 vs 摇摆鸭 vs 苹果 · 实时演算 v3.3
+  兔子 vs 史莱姆 vs 摇摆鸭 vs 苹果 · 实时演算 v3.3.1
   ----------------------------------------------------------------------------
   单文件，双击即可运行；所有图片以 base64 内联。
 
@@ -75,7 +75,9 @@
     audio/f1-b.mp3   第二段（脉冲推进）    → 红灯 3 亮起，循环到发车
     audio/f1-r.mp3   发车 riser（1.8s）    → GO
     audio/f1-c.mp3   冲线主段              → 撞飞兔子，结算页继续放
-    切段一律 0.18s 交叉淡入淡出；`biliCount >= 2` 时弹窗 3 秒自动结算。
+    切段一律 0.18s 交叉淡入淡出。
+    弹窗自动结算：同一局第 2 次起、且和上次调的是同一阵营才倒计时（5 秒），
+    碰一下弹窗/拖滑块就立刻停掉，改由玩家点确认。
 
   【语音播报】
   用浏览器自带 TTS（speechSynthesis），播报技能释放、对轴、K.O. 和 MVP。
@@ -180,8 +182,10 @@
   }
   .bar b{
     position:absolute;inset:0;display:flex;align-items:center;justify-content:center;
-    font-size:11.5px;font-weight:900;color:#fff;text-shadow:0 1px 0 rgba(0,0,0,.55);
-    letter-spacing:.02em;
+    font-size:11.5px;font-weight:900;color:#fff;letter-spacing:.02em;
+    /* 血条可能只剩一小截，白字要能压在白底上也看得清：四向描边 */
+    text-shadow:0 0 2px rgba(6,32,51,.95), 0 1px 0 rgba(6,32,51,.9), 0 -1px 0 rgba(6,32,51,.9),
+                1px 0 0 rgba(6,32,51,.9), -1px 0 0 rgba(6,32,51,.9);
   }
   .stat{display:flex;justify-content:space-between;font-size:12px;color:var(--ink-soft);padding:5px 14px 0;font-variant-numeric:tabular-nums}
 
@@ -431,35 +435,36 @@
   }
 
   /* ---------- v3.2 苹果 · F1 发车倒计时 ---------- */
-  .f1-strip{
-    min-height:32px;margin:-1px auto 0;display:flex;align-items:center;justify-content:center;
-    flex-wrap:wrap;gap:7px;padding:0 10px;
-    font-size:13px;font-weight:800;color:var(--ink-soft);pointer-events:none;
-    transition:color .3s ease;
+  /* v3.3.1：做成和摇摆鸭状态条同款的卡片，放在标题下面（战斗区外） */
+  .apple-chip{
+    margin:1px auto 0;display:flex;align-items:center;gap:10px;
+    padding:6px 12px 6px 9px;width:max-content;max-width:min(580px,94%);
+    background:rgba(255,255,255,.94);border:2.5px solid var(--ink);border-radius:14px;
+    box-shadow:0 3px 0 rgba(10,42,63,.75);
+    transition:border-color .3s ease, background-color .3s ease, box-shadow .3s ease;
   }
-  .f1-strip .f1-ico{width:21px;height:21px;object-fit:contain;
+  .apple-chip .ac-ico{width:34px;height:34px;object-fit:contain;flex:none;
     filter:drop-shadow(0 1px 0 rgba(10,42,63,.25))}
-  .f1-strip b{color:#8a95a0;font-size:13.5px;font-weight:900;letter-spacing:.03em;transition:color .3s}
-  .f1-strip.count b{color:#c0392b}
-  .f1-strip .f1-dot{width:6px;height:6px;border-radius:50%;background:#c8d2d8;
-    box-shadow:none;transition:background .2s, box-shadow .2s}
-  .f1-strip.count .f1-dot{background:#ff2f28;box-shadow:0 0 8px #ff2f28;animation:f1dot 1s ease-in-out infinite}
-  @keyframes f1dot{0%,100%{opacity:1}50%{opacity:.25}}
-  .f1-strip em{font-style:normal;font-variant-numeric:tabular-nums;font-size:16px;font-weight:900;
-    color:#5f7484;min-width:34px;text-align:right;letter-spacing:.02em;transition:color .3s}
-  .f1-strip.count em{color:#ff2f28}
-  .f1-strip .f1-unit{margin-left:-4px;font-size:11.5px;color:#8299a7}
-  .f1-strip .f1-cond{font-size:11.5px;font-weight:700;color:#8299a7}
-  .f1-strip .f1-lbl{font-size:11.5px;font-weight:700;color:#8299a7}
-  .f1-strip .f1-sep{width:1px;height:12px;background:rgba(10,42,63,.16)}
-  .f1-mini{display:flex;gap:4px;margin-left:2px}
-  .f1-mini i{width:8px;height:8px;border-radius:50%;background:#22313d;
-    box-shadow:inset 0 0 0 1px rgba(0,0,0,.6);transition:background .1s, box-shadow .1s}
-  .f1-mini i.on{background:#ff2f28;box-shadow:0 0 7px rgba(255,47,40,.9)}
-  .f1-mini.go i{background:#22313d;box-shadow:inset 0 0 0 1px rgba(0,0,0,.6)}
-  body.ice-mode .f1-strip{color:#bfe6ff}
-  body.ice-mode .f1-strip .f1-cond,
-  body.ice-mode .f1-strip .f1-lbl{color:#8fb6c9}
+  .apple-chip .ac-main{min-width:0}
+  .apple-chip b{display:block;font-size:13.5px;font-weight:900;line-height:1.15;
+    letter-spacing:.02em;color:#8a95a0;transition:color .3s ease}
+  .apple-chip.count b{color:#c0392b}
+  .apple-chip.done b{color:#7b8a94}
+  .apple-chip .ac-cond{display:block;font-size:11px;font-weight:700;color:var(--ink-soft);
+    margin-top:2px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .apple-chip.count{
+    border-color:#ff2f28;background:rgba(255,247,246,.97);
+    box-shadow:0 3px 0 rgba(10,42,63,.75), 0 0 16px rgba(255,47,40,.35);
+  }
+  .ac-lamps{display:flex;gap:4px;padding:5px 7px;border-radius:9px;flex:none;
+    background:linear-gradient(180deg,#242b34,#0b0f13);
+    border:2px solid var(--ink);
+    box-shadow:inset 0 0 0 1.5px rgba(255,255,255,.06)}
+  .ac-lamps i{width:9px;height:9px;border-radius:50%;background:#3a2325;
+    box-shadow:inset 0 0 0 1px #000;transition:background .1s linear, box-shadow .1s linear}
+  .ac-lamps i.on{background:#ff2f28;box-shadow:0 0 7px rgba(255,47,40,.95)}
+  .ac-lamps.go i{background:#3a2325;box-shadow:inset 0 0 0 1px #000}
+  body.ice-mode .apple-chip .ac-cond{color:#8fb6c9}
 
   .f1-board{
     position:absolute;left:50%;top:8px;z-index:9;pointer-events:none;
@@ -814,15 +819,13 @@
 <div class="app">
   <h1 class="title"><span class="t-a">兔子</span><em>vs</em><span class="t-b">史莱姆</span></h1>
 
-  <div class="f1-strip" id="f1Strip">
-    <img class="f1-ico" id="f1Ico" alt="">
-    <b id="f1Name">苹果 · 中立</b>
-    <i class="f1-dot"></i>
-    <span class="f1-cond" id="f1Cond">兔子 ≤20% 血 + 冰岛冲击用尽</span>
-    <span class="f1-sep"></span>
-    <span class="f1-lbl" id="f1Lbl">预计发车</span>
-    <em id="f1Left">—</em><span class="f1-unit" id="f1Unit">s</span>
-    <div class="f1-mini" id="f1Mini"><i></i><i></i><i></i><i></i><i></i></div>
+  <div class="apple-chip" id="f1Strip">
+    <img class="ac-ico" id="f1Ico" alt="">
+    <div class="ac-main">
+      <b id="f1Name">苹果 · 中立</b>
+      <span class="ac-cond" id="f1Cond">兔子 ≤20% 血 + 冰岛冲击用尽</span>
+    </div>
+    <div class="ac-lamps" id="f1Mini"><i></i><i></i><i></i><i></i><i></i></div>
   </div>
 
   <div class="board">
@@ -844,7 +847,7 @@
           <div class="dt"><b id="duckName">摇摆鸭 · 中立</b><span id="duckState">撞击 0 / 20</span></div>
           <div class="dp"><i id="duckProg"></i></div>
         </div>
-        <div class="ver-chip">v3.3</div>
+        <div class="ver-chip">v3.3.1</div>
         <div class="banner" id="banner"></div>
         <div class="overlay" id="overlay">
           <div class="ko" id="koText">K.O.</div>
@@ -1630,7 +1633,7 @@
     duck.face = 1;
 
     buff.target = null; buff.hp = 0; buff.atk = 0; buff.round = 0; buff.prev = null;
-    biliCount = 0;
+    biliCount = 0; lastBiliSide = null;
     closeBili(true);
 
     // ---- 苹果 / F1：全部归零 ----
@@ -2347,18 +2350,18 @@
   }
 
   function paintStrip() {
-    const strip = document.getElementById('f1Strip');
-    if (!strip) return;
+    const chip = document.getElementById('f1Strip');
+    if (!chip) return;
     const counting = APL.phase === 'count' || APL.phase === 'go';
-    strip.classList.toggle('count', counting);
+    const finished = !counting && (over || APL.phase === 'done');
+    chip.classList.toggle('count', counting);
+    chip.classList.toggle('done', !!finished);
     // 灯板升起来时把鸭子状态条收掉（两者都在顶部中间，会打架）
     const chipEl = document.getElementById('duckChip');
     if (chipEl) chipEl.classList.toggle('f1-off', counting);
+
     const name = document.getElementById('f1Name');
     const cond = document.getElementById('f1Cond');
-    const lbl = document.getElementById('f1Lbl');
-    const num = document.getElementById('f1Left');
-    const unit = document.getElementById('f1Unit');
     const mini = document.getElementById('f1Mini');
     if (mini) {
       mini.classList.toggle('go', APL.phase === 'go');
@@ -2366,36 +2369,24 @@
         mini.children[i].classList.toggle('on', i < APL.lit);
       }
     }
-    if (!counting) {
-      if (over || APL.phase === 'done') {
-        name.textContent = '苹果 · ' + (over === 'apple' ? '已冲线' : '已收车');
-        cond.textContent = over === 'apple' ? '方格旗，本局结束' : '本局结束';
-        lbl.textContent = '';
-        num.textContent = '—';
-        unit.textContent = '';
-        return;
-      }
-      const e = appleEta();
-      name.textContent = '苹果 · 中立';
-      cond.textContent = '兔子 ≤' + Math.round(CFG.apple.trigger.hpThreshold * 100)
-        + '% 血 + 冰岛冲击用尽';
-      lbl.textContent = e.lbl;
-      num.textContent = e.txt;
-      unit.textContent = e.unit;
+
+    if (counting) {
+      name.textContent = '苹果 · 发车';
+      cond.textContent = APL.phase === 'go'
+        ? '冲线中 · 赛车已发车'
+        : '倒计时 ' + Math.max(0, appleTotal() - APL.t).toFixed(1) + 's · 灯灭前终结兔子，否则被撞飞';
       return;
     }
-    name.textContent = '苹果 · 发车';
-    if (APL.phase === 'go') {
-      cond.textContent = '赛车已发车';
-      lbl.textContent = '冲线倒计时';
-      num.textContent = 'GO';
-      unit.textContent = '';
-    } else {
-      cond.textContent = '灯灭前终结兔子，否则被撞飞';
-      lbl.textContent = '发车倒计时';
-      num.textContent = Math.max(0, appleTotal() - APL.t).toFixed(1);
-      unit.textContent = 's';
+    if (finished) {
+      name.textContent = over === 'apple' ? '苹果 · 已冲线' : '苹果 · 已收车';
+      cond.textContent = over === 'apple' ? '方格旗，本局结束' : '本局结束';
+      return;
     }
+    const e = appleEta();
+    name.textContent = '苹果 · 中立';
+    // 动态信息放前面：窄屏被省略号截断时，先保证「还差几次 / 多久」看得见
+    cond.textContent = (e.lbl ? e.lbl + ' ' + e.txt + (e.unit || '') + ' · ' : '')
+      + '条件：兔子 ≤' + Math.round(CFG.apple.trigger.hpThreshold * 100) + '% 血 + 大招用尽';
   }
 
   function startApple() {
@@ -3459,7 +3450,8 @@
     atk: CFG.duck.buff.atkDefault
   };
   const bili = { open: false, target: null };
-  let biliCount = 0;          // 本局弹窗次数：第 2 次起 3 秒自动结算
+  let biliCount = 0;          // 本局弹窗次数
+  let lastBiliSide = null;    // 上一次确认的是哪一方：同阵营才自动倒计时
   const biliEl = id => document.getElementById(id);
 
   // 弹窗是固定 1010×600 的设计稿，屏幕不够就整卡等比缩放，保证版式一模一样
@@ -3511,7 +3503,7 @@
     const num = document.getElementById('biliAutoNum');
     if (!el || !bar) return;
     el.classList.add('on');
-    const DUR = 3.0;
+    const DUR = 5.0;
     autoEnd = performance.now() + DUR * 1000;
     const step = function () {
       const left = Math.max(0, (autoEnd - performance.now()) / 1000);
@@ -3549,9 +3541,10 @@
     mask.classList.add('show');
     sfxModalIn();
     updateUI(1);              // 弹窗一打开就把侧栏刷成增益后的数值
-    // 本局第一次弹窗让人自己调；第二次起 3 秒自动按上次的数值结算
+    // 只有「同一局、且和上次调的是同一个阵营」才倒计时自动结算；
+    // 换了阵营就完全交给人来调，不打扰
     stopAuto();
-    if (biliCount >= 2) startAuto();
+    if (biliCount >= 2 && target.side === lastBiliSide) startAuto();
   }
 
   let biliTimer = 0;
@@ -3684,11 +3677,20 @@
     });
 
     biliEl('biliConfirm').addEventListener('click', function () {
-      if (bili.target) applyBuff(bili.target, duckUI.hp, duckUI.atk);
+      if (bili.target) {
+        lastBiliSide = bili.target.side;      // 记住这次调的是谁
+        applyBuff(bili.target, duckUI.hp, duckUI.atk);
+      }
       closeBili();
       showBanner('增益已确认');
       say('增益已确认');
     });
+
+    // 只要碰了弹窗（点一下、拖滑块、切标签），5 秒倒计时立刻停下，等你自己点确认
+    biliEl('biliMask').addEventListener('pointerdown', function () { stopAuto(); }, true);
+    biliEl('biliMask').addEventListener('wheel', function () { stopAuto(); }, true);
+    biliEl('sldHp').addEventListener('pointerdown', function () { stopAuto(); });
+    biliEl('sldAtk').addEventListener('pointerdown', function () { stopAuto(); });
 
     biliEl('biliClose').addEventListener('click', function () { closeBili(); });
 
