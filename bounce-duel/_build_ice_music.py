@@ -5,6 +5,7 @@
   python _build_ice_music.py
 
 产物（都在 audio/ 下）：
+  ice-one.mp3  「冰冰冰」三连里切出来的单次冰（大招一下 / 每次命中叮一下）
   ice-1.mp3  第一块  12 小节  纯伴奏（没人声）
   ice-2.mp3  第二块   2 小节  伴奏 + 人声 0.10（极轻，像远处和声）→ 循环块
   ice-3.mp3  第三块  12 小节  伴奏 + 人声 0.34（略强但压在伴奏下）
@@ -20,6 +21,10 @@ import numpy as np
 
 BASE = os.path.dirname(os.path.abspath(__file__))
 INST = os.path.join(os.path.expanduser('~'), 'Music', '1_Tek It - Cafuné_(Instrumental).wav')
+# 原始「冰·冰·冰」三连：优先用仓库里那份，其次找 Downloads
+ICE3 = os.path.join(BASE, 'audio', 'ice-hit.mp3')
+if not os.path.exists(ICE3):
+    ICE3 = os.path.join(os.path.expanduser('~'), 'Downloads', '冰冰冰.mp3')
 VOX = os.path.join(os.path.expanduser('~'), 'Music', '1_Tek It - Cafuné_(Vocals).wav')
 
 BPM = 73.17                      # 实测 73.17（用户给的 73），整首歌都是这个速度
@@ -55,7 +60,23 @@ def write_wav(path, x):
     w.close()
 
 
+def build_ice_one():
+    """三连里只留最后一下（350ms 起，自带尾音），做命中/大招的单次音效。"""
+    if not os.path.exists(ICE3):
+        print('跳过 ice-one.mp3：找不到 %s' % ICE3)
+        return
+    out = os.path.join(BASE, 'audio', 'ice-one.mp3')
+    subprocess.run(
+        ['ffmpeg', '-v', 'error', '-y', '-i', ICE3, '-ss', '0.344', '-t', '0.474',
+         '-af', 'afade=t=in:st=0:d=0.005,afade=t=out:st=0.434:d=0.04',
+         '-ac', '1', '-ar', '44100', '-codec:a', 'libmp3lame', '-b:a', '128k', out],
+        check=True,
+    )
+    print('ice-one.mp3  %.2fs  %6.0f KB' % (0.474, os.path.getsize(out) / 1024))
+
+
 def main():
+    build_ice_one()
     inst = load(INST)
     vox = load(VOX)
     assert len(inst) == len(vox), '两轨长度不一致'

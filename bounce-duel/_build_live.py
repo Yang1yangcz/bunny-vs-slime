@@ -26,7 +26,7 @@ AUDIO = {
     '__AUD_R__': 'audio/f1-r.mp3',   # 发车 riser
     '__AUD_C__': 'audio/f1-c.mp3',   # 冲线主段
     # v3.4 冰岛 BGM（Cafuné · 73 BPM 四块，由 _build_ice_music.py 生成）
-    '__AUD_HIT__': 'audio/ice-hit.mp3',  # 冰冰冰：冲击落地
+    '__AUD_HIT__': 'audio/ice-one.mp3',  # 冰冰冰·单次（从三连里切出来的最后一下）
     '__AUD_I1__': 'audio/ice-1.mp3',     # 第一块 12 小节 纯伴奏
     '__AUD_I2__': 'audio/ice-2.mp3',     # 第二块  2 小节 +人声 0.10（循环）
     '__AUD_I3__': 'audio/ice-3.mp3',     # 第三块 12 小节 +人声 0.34

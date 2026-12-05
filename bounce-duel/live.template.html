@@ -3,10 +3,10 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>兔子 vs 史莱姆 vs 摇摆鸭 vs 苹果 · 实时演算 v3.4.0</title>
+<title>兔子 vs 史莱姆 vs 摇摆鸭 vs 苹果 · 实时演算 v3.4.1</title>
 <!--
   ============================================================================
-  兔子 vs 史莱姆 vs 摇摆鸭 vs 苹果 · 实时演算 v3.4.0
+  兔子 vs 史莱姆 vs 摇摆鸭 vs 苹果 · 实时演算 v3.4.1
   ----------------------------------------------------------------------------
   单文件，双击即可运行；所有图片以 base64 内联。
 
@@ -83,7 +83,8 @@
     素材来自 Premiere 工程里的 1_Tek It - Cafuné_(Vocals) 序列结构：
       第一轨 音乐块 / 第二轨 背景音乐 / 第三轨 人声
 
-    audio/ice-hit.mp3  冰冰冰 —— 冰岛冲击落地那一下
+    audio/ice-one.mp3  冰冰冰·单次 —— 原素材是"冰冰冰"三连，只取最后一下：
+                       大招落地放一下，之后每次命中再叮一下（叠在原命中音上）
 
     四块按 73 BPM 小节切（_build_ice_music.py 可重切）：
       ice-1.mp3  第一块 12 小节  纯伴奏
@@ -91,10 +92,10 @@
       ice-3.mp3  第三块 12 小节  伴奏 + 人声 0.34（稍强，压在伴奏下，像和声）
       ice-4.mp3  第四块 12 小节  同上 → 第二阶段的循环块
 
-    阶段推进：
-      第一次冰岛冲击 → 阶段一：第一块 → 第二块无限循环
-      任一方血量 ≤ 15%，或第二次冰岛冲击 → 阶段二：第三块 → 第四块循环
-      （第一阶段至少走满 6 小节 ≈ 20s 才许切，切换落下一小节线上，0.5s 交叉）
+    阶段推进（v3.4.1：BGM 当"第三回合"，冰岛冲击全部耗尽才起）：
+      冰岛冲击用完 → 阶段一：第一块 → 第二块无限循环
+      任一方血量 ≤ 15% → 阶段二：第三块 → 第四块循环
+      （第一阶段至少走满 2 小节 ≈ 6.6s 才许切，切换落下一小节线上，0.5s 交叉）
       K.O. → 1.6s 淡出收尾
     两段 BGM 撞车（冰岛 BGM 遇到 F1 发车音乐）时：两段同时放，一强一弱，
     3 秒一循环，强弱切换用 0.5s 交叉淡入淡出，谁都不掐死谁。
@@ -865,9 +866,43 @@
     .cols{grid-template-columns:1fr}
     .col+.col{border-left:0;border-top:2px dashed rgba(10,42,63,.18)}
   }
+
+  /* ---------- v3.4.1 左上角预演号（宋体 / 黑色 / 小 / 不显眼） ---------- */
+  #predNum{
+    position:fixed;left:9px;top:6px;z-index:60;
+    font-family:"SimSun","宋体","Songti SC",serif;
+    font-size:13px;line-height:1;color:#000;opacity:.62;
+    pointer-events:none;user-select:none;-webkit-user-select:none;
+  }
+
+  /* ---------- v3.4.1 策划面板密码框 ---------- */
+  .pw-mask{
+    position:fixed;inset:0;z-index:90;display:none;
+    align-items:center;justify-content:center;background:rgba(6,20,32,.42);
+  }
+  .pw-mask.show{display:flex}
+  .pw-box{
+    width:min(280px,78vw);background:#fff;border:2px solid var(--ink);border-radius:12px;
+    padding:16px;box-shadow:0 18px 44px rgba(0,0,0,.28);
+  }
+  .pw-box input{
+    width:100%;height:38px;border:2px solid var(--ink);border-radius:8px;outline:none;
+    font-family:inherit;font-size:16px;letter-spacing:.16em;text-align:center;
+    color:var(--ink);background:#f7fcff;padding:0 10px;
+  }
+  .pw-box.bad input{border-color:#ff2f28;background:#fff2f1}
+  .pw-row{display:flex;gap:10px;margin-top:12px}
+  .pw-btn{
+    flex:1;height:34px;border:2px solid var(--ink);border-radius:8px;cursor:pointer;
+    font-family:inherit;font-size:14px;font-weight:800;color:var(--ink);background:#fff;
+    box-shadow:0 2px 0 rgba(10,42,63,.35);
+  }
+  .pw-btn.primary{background:var(--sky);color:#fff}
+  .pw-btn:active{transform:translateY(2px);box-shadow:none}
 </style>
 </head>
 <body>
+<div id="predNum"></div>
 <div class="ice-bg" id="iceBg"></div>
 <div class="app">
   <h1 class="title"><span class="t-a">兔子</span><em>vs</em><span class="t-b">史莱姆</span></h1>
@@ -900,7 +935,7 @@
           <div class="dt"><b id="duckName">摇摆鸭 · 中立</b><span id="duckState">撞击 0 / 20</span></div>
           <div class="dp"><i id="duckProg"></i></div>
         </div>
-        <div class="ver-chip">v3.4.0</div>
+        <div class="ver-chip">v3.4.1</div>
         <div class="banner" id="banner"></div>
         <div class="overlay" id="overlay">
           <div class="ko" id="koText">K.O.</div>
@@ -1018,6 +1053,17 @@
   </div>
 </div>
 
+<!-- v3.4.1 策划面板口令：只有一个输入框 -->
+<div class="pw-mask" id="pwMask">
+  <div class="pw-box" id="pwBox">
+    <input id="pwInput" type="password" autocomplete="off" maxlength="16" spellcheck="false">
+    <div class="pw-row">
+      <button class="pw-btn" id="pwNo">取消</button>
+      <button class="pw-btn primary" id="pwOk">确定</button>
+    </div>
+  </div>
+</div>
+
 <script>
 (function () {
   'use strict';
@@ -1039,7 +1085,7 @@
       gain: 0.62,            // 冰岛 BGM 总线音量（F1 BGM 是 0.6）
       hop: 0.17,             // 弹跳高度 = 该值 × 兔子身高
       stage2Hp: 0.15,        // 任一方血量 ≤ 这个比例 → 进第二阶段（决战段）
-      stage1MinBars: 6,      // 第一阶段至少走满几小节才允许切第二阶段（6 × 3.29s ≈ 20s）
+      stage1MinBars: 2,      // 第一阶段至少走满几小节才许切第二阶段（BGM 起得晚，2 小节 ≈ 6.6s）
       fadeIn: 0.35,          // 起播淡入
       fadeOut: 1.6,          // K.O. 收尾淡出
       crossFade: 0.5,        // 换块 / 换阶段的交叉时间
@@ -1188,6 +1234,25 @@
   const clamp = (v, a, b) => Math.min(b, Math.max(a, v));
   const rand = (a, b) => a + Math.random() * (b - a);
 
+  // --------------------------------------------------------------------------
+  //  v3.4.1  对局随机流（只给"会影响胜负"的地方用）
+  //  开局前先拿同一个种子跑一遍无渲染预演，再把种子复位重开，两遍走的是同一条随机流。
+  //  特效 / 雪花 / 抖动这些纯表现的东西继续用 Math.random，不占这条流，
+  //  否则预演（不渲染）和正式跑（每帧渲染）会错位。
+  // --------------------------------------------------------------------------
+  let PRECOMP = false;          // 预演中：静音、不碰 UI、不起 BGM
+  let gseedV = 1;
+  function gseed(s) { gseedV = s >>> 0; }
+  function g01() {
+    gseedV = (gseedV + 0x6D2B79F5) >>> 0;
+    let t = gseedV;
+    t = Math.imul(t ^ (t >>> 15), t | 1);
+    t ^= t + Math.imul(t ^ (t >>> 7), t | 61);
+    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+  }
+  const grd = (a, b) => a + g01() * (b - a);
+
+
   const IMG_SRC = {
     a: '__IMG_A__',
     b: '__IMG_B__',
@@ -1320,6 +1385,7 @@
       }
     },
     cue(key, vol) {
+      if (PRECOMP) return;               // 预演不放 F1 音乐
       this.want = key;
       if (!SFX.ctx || !this.buf[key]) return;
       const c = SFX.ctx, t = c.currentTime;
@@ -1498,7 +1564,7 @@
     // 不硬等第一块放完——实战里第一块还有 30 多秒，等它放完这局都结束了，
     // 第三块（带人声的高潮）就永远听不到。
     toStage2() {
-      if (!this.on || this.stage !== 1) return;
+      if (!this.on || this.stage !== 1 || !SFX.ctx) return;
       const c = SFX.ctx;
       const bar = 60 / CFG.music.bpm * 4;
       const base = this.cur ? this.cur.when : c.currentTime;
@@ -1526,7 +1592,7 @@
     },
 
     onCast(n) {
-      if (!this.on) return;
+      if (!this.on || PRECOMP) return;    // 预演不起冰岛 BGM
       if (n <= 1) this.start();
       else this.toStage2();
     },
@@ -1674,6 +1740,7 @@
 
   function sfxHit(big) {
     if (!SFX.ctx) return;
+    iceDing(big ? 0.52 : 0.30);      // v3.4.1 每攻击一下叮一下
     const t = SFX.ctx.currentTime;
     tone('sine', big ? 150 : 190, 55, t, big ? 0.3 : 0.2, big ? 0.7 : 0.45);
     burst(t, 0.16, 'bandpass', 1500, 700, 0.8, big ? 0.5 : 0.32);
@@ -1936,10 +2003,10 @@
     const left = f.side === 'left';
     const xMin = left ? BORDER + f.hw + 16 : W / 2 + f.hw + 16;
     const xMax = left ? W / 2 - f.hw - 16 : W - BORDER - f.hw - 16;
-    f.x = rand(xMin, Math.max(xMin + 1, xMax));
-    f.y = rand(BORDER + f.hh + 40, H - BORDER - f.hh - 40);
-    const sp = rand(f.cfg.speed[0], f.cfg.speed[1]);
-    const ang = left ? rand(-55, 55) * DEG : rand(125, 235) * DEG;
+    f.x = grd(xMin, Math.max(xMin + 1, xMax));
+    f.y = grd(BORDER + f.hh + 40, H - BORDER - f.hh - 40);
+    const sp = grd(f.cfg.speed[0], f.cfg.speed[1]);
+    const ang = left ? grd(-55, 55) * DEG : grd(125, 235) * DEG;
     f.vx = Math.cos(ang) * sp;
     f.vy = Math.sin(ang) * sp;
     f.sp = sp;
@@ -1978,12 +2045,12 @@
     duck.hits = 0; duck.roundHits = 0; duck.sq = 0; duck.sqV = 0;
     duck.cd.left = -99; duck.cd.right = -99;
     duck.last = null; duck.lastSide = null; duck.join = null;
-    duck.flash = 0; duck.hitPop = 0; duck.wob = Math.random() * 6.28;
+    duck.flash = 0; duck.hitPop = 0; duck.wob = grd(0, 6.28);   // 会影响鸭子游走轨迹，必须走种子流
     duck.firstAt = 0;
-    duck.x = W * 0.5 + rand(-50, 50);
-    duck.y = H * 0.5 + rand(-40, 40);
+    duck.x = W * 0.5 + grd(-50, 50);
+    duck.y = H * 0.5 + grd(-40, 40);
     duck.sp = CFG.duck.speed;
-    const da = rand(0, Math.PI * 2);
+    const da = grd(0, Math.PI * 2);
     duck.vx = Math.cos(da) * duck.sp; duck.vy = Math.sin(da) * duck.sp;
     duck.face = 1;
 
@@ -2023,6 +2090,52 @@
     _mvp.classList.remove('show');
     _mvp.innerHTML = '';
     showBanner('');
+    bannerT = 0;
+    document.getElementById('banner').classList.remove('show');
+  }
+
+  // ==========================================================================
+  //  ⑤.5  v3.4.1 开局预演
+  //  开一局之前先不渲染，用同一条随机流把整局跑完，知道这局谁赢；
+  //  再把种子复位、正式重开，两遍走的是同一条流，所以结果一致。
+  //  纯表现用的 Math.random 不在这条流里，预演不渲染也不会错位。
+  // ==========================================================================
+  let PREDICT = '';          // 左上角那个数字：'1' 兔子 / '2' 史莱姆 / '3' 苹果
+  let lastWinner = '';       // 上一局赢家：策划面板口令按它算
+
+  function preRun() {
+    const prevAuto = CFG.duck.buff.autoConfirm;
+    const prevGain = SFX.out ? SFX.out.gain.value : null;
+    CFG.duck.buff.autoConfirm = true;      // 预演里增益弹窗按默认值直接结算
+    PRECOMP = true;
+    if (SFX.out) SFX.out.gain.value = 0;   // 整局几百次音效，别在预演里炸出来
+    let res = null;
+    try {
+      for (let i = 0; i < 60 * 150; i++) {
+        update(1 / 60);
+        if (over) { res = over; break; }
+      }
+    } finally {
+      PRECOMP = false;
+      if (SFX.out && prevGain != null) SFX.out.gain.value = prevGain;
+      CFG.duck.buff.autoConfirm = prevAuto;
+    }
+    return res;
+  }
+
+  const WIN_CODE = { rabbit: '1', slime: '2', apple: '3' };
+
+  function newRound() {
+    if (over) lastWinner = over;
+    const seed = ((Date.now() >>> 0) ^ ((Math.random() * 4294967296) >>> 0)) >>> 0;
+    gseed(seed);
+    reset();                              // 第一遍：预演用
+    const w = preRun();
+    gseed(seed);
+    reset();                              // 第二遍：真正开打
+    PREDICT = WIN_CODE[w] || '';
+    const el = document.getElementById('predNum');
+    if (el) el.textContent = PREDICT;
   }
 
   // ==========================================================================
@@ -2109,6 +2222,7 @@
 
     if (target.hp <= 0) {
       over = target === rabbit ? 'slime' : 'rabbit';
+      lastWinner = over;
       overT = 0; mvpOn = false;
       ICE.finish();          // v3.4：冰岛 BGM 1.6s 淡出收尾
       abortApple();
@@ -2147,9 +2261,10 @@
     return atkDmg(rabbit, CFG.rabbit.dmgAtkRatio);
   }
 
-  // v3.4 冰冰冰：Premiere 里配好的冰岛冲击音效，叠在合成音之上
-  function iceHitSample(vol) {
-    if (!SFX.ctx || SFX.muted) return;
+  // v3.4.1 冰冰冰（单次）：原素材是"冰冰冰"三连，这里只取最后一下（自带尾音），
+  // 大招放一下，每次命中再叮一下，见 sfxHit()
+  function iceDing(vol) {
+    if (!SFX.ctx || SFX.muted || PRECOMP) return;
     const b = BGM.buf && BGM.buf.hit;
     if (!b) return;
     const c = SFX.ctx;
@@ -2164,7 +2279,7 @@
   function castIce() {
     const U = CFG.rabbit.ult;
     const canCounter = S.moral.cd <= 0 && S.moral.air <= 0;
-    const countered = canCounter && Math.random() < CFG.slime.moral.counterChance;
+    const countered = canCounter && g01() < CFG.slime.moral.counterChance;
 
     R.ultLeft = Math.max(0, R.ultLeft - 1);
     R.ultCount += 1;
@@ -2175,8 +2290,9 @@
 
     sfxIce();
     sfxFreeze();
-    iceHitSample();          // v3.4 冰冰冰：冰岛砸下来那一下
-    ICE.onCast(R.ultCount);  // v3.4 第一次冲击起 BGM，第二次（或残血）进第二阶段
+    iceDing(0.95);           // v3.4.1 冰岛砸下来那一下（只放一个冰）
+    // v3.4.1：BGM 改成"第三回合"——冰岛冲击全部耗尽（第三次）才起
+    if (R.ultLeft <= 0) ICE.onCast(1);
     shake(1.8);
 
     // 释放瞬间回血：此前累计造成伤害的 30%
@@ -2325,7 +2441,7 @@
 
     let ang, sp;
     if (prey) {
-      ang = Math.atan2(prey.y - my, prey.x - mx) + (Math.random() - 0.5) * 0.05;
+      ang = Math.atan2(prey.y - my, prey.x - mx) + (g01() - 0.5) * 0.05;
       sp = SP.speed * 1.16;
     } else {
       let px = rabbit.x, py = rabbit.y;
@@ -2336,7 +2452,7 @@
       }
       px = clamp(px, BORDER + 20, W - BORDER - 20);
       py = clamp(py, BORDER + 20, H - BORDER - 20);
-      ang = Math.atan2(py - my, px - mx) + (Math.random() - 0.5) * 0.12;
+      ang = Math.atan2(py - my, px - mx) + (g01() - 0.5) * 0.12;
       sp = SP.speed;
     }
 
@@ -2354,7 +2470,7 @@
     blobs.splice(i, 1);
     const base = Math.atan2(b.vy, b.vx);
     for (let k = 0; k < CFG.slime.spit.split; k++) {
-      const a = base + (k % 2 === 0 ? 1 : -1) * (0.66 + Math.random() * 0.34);
+      const a = base + (k % 2 === 0 ? 1 : -1) * (0.66 + g01() * 0.34);
       const c = blobAt(b.x, b.y, CFG.slime.spit.miniR, 1);
       c.sp = b.sp * 1.04; c.vx = Math.cos(a) * c.sp; c.vy = Math.sin(a) * c.sp;
       c.life = CFG.slime.spit.life * 0.72;
@@ -2699,6 +2815,7 @@
   function appleTotal() { return CFG.apple.lights * CFG.apple.lightStep; }
 
   function paintLamps() {
+    if (PRECOMP) return;
     const bar = document.getElementById('f1Board');
     if (!bar) return;
     const lamps = bar.querySelectorAll('.f1-lamps i');
@@ -2725,6 +2842,7 @@
   }
 
   function paintStrip() {
+    if (PRECOMP) return;
     const chip = document.getElementById('f1Strip');
     if (!chip) return;
     const counting = APL.phase === 'count' || APL.phase === 'go';
@@ -2823,7 +2941,7 @@
     slime.vx = dx / dd * 560; slime.vy = dy / dd * 560;
     slime.stun = Math.max(slime.stun, 1.5);
 
-    over = 'apple'; overT = 0; mvpOn = false;
+    over = 'apple'; overT = 0; mvpOn = false; lastWinner = 'apple';
     ICE.finish();            // v3.4：法拉利冲线，冰岛 BGM 一起收
     paintStrip();
     closeBili(true);
@@ -2856,7 +2974,7 @@
       if (rabbit.hp > 0 && R.ultLeft <= T.minUltLeft
           && rabbit.hp <= rabbit.maxHp * T.hpThreshold) {
         APL.rolled = true;                      // 只掷一次骰子
-        if (Math.random() < T.chance) startApple();
+        if (g01() < T.chance) startApple();
         else { paintStrip(); BGM.stop(); }       // 没触发：把预判的前奏收掉
       }
       return;
@@ -2981,7 +3099,7 @@
         f.stun -= dt;
         if (f.stun <= 0) {
           f.stun = 0;
-          const a = Math.random() * Math.PI * 2;
+          const a = g01() * Math.PI * 2;   // 眩晕结束的朝向会决定后面打谁，必须走种子流
           f.vx = Math.cos(a) * f.sp; f.vy = Math.sin(a) * f.sp;
         }
       }
@@ -3989,6 +4107,7 @@
   function closeBili(instant) {
     bili.open = false;
     stopAuto();
+    closePwGate();
     const d = document.getElementById('designer');
     if (d) d.classList.remove('show');
     const m = document.getElementById('biliMask');
@@ -4032,6 +4151,41 @@
     return path.split('.').reduce(function (o, k) { return o[k]; }, root);
   }
 
+  // ---- v3.4.1 策划面板口令 ----
+  // 按上一局赢家定：兔子 → 少爷 / 史莱姆 → 折原酱 / 苹果 → F1
+  // 还没打过一局时按兔子算。界面上只有输入框，不给任何提示。
+  const PANEL_PW = { rabbit: '少爷', slime: '折原酱', apple: 'F1' };
+  function panelPw() { return PANEL_PW[lastWinner] || PANEL_PW.rabbit; }
+  function openPwGate() {
+    const m = document.getElementById('pwMask');
+    const box = document.getElementById('pwBox');
+    const inp = document.getElementById('pwInput');
+    if (!m || !box || !inp) return;
+    box.classList.remove('bad');
+    inp.value = '';
+    m.classList.add('show');
+    setTimeout(function () { try { inp.focus(); } catch (e) { } }, 30);
+  }
+  function closePwGate() {
+    const m = document.getElementById('pwMask');
+    if (m) m.classList.remove('show');
+  }
+  function submitPw() {
+    const box = document.getElementById('pwBox');
+    const inp = document.getElementById('pwInput');
+    const need = panelPw();
+    const v = (inp.value || '').trim();
+    if (!(v === need || (need === 'F1' && v.toUpperCase() === 'F1'))) {
+      box.classList.add('bad');
+      inp.value = '';
+      inp.focus();
+      return;
+    }
+    closePwGate();
+    buildDesigner();
+    document.getElementById('designer').classList.add('show');
+  }
+
   function buildDesigner() {
     const body = document.getElementById('designerBody');
     if (!body) return;
@@ -4061,7 +4215,7 @@
       document.getElementById('detailB').classList.add('show');
       document.querySelectorAll('.card').forEach(function (c) { c.classList.add('detail-on'); });
     }
-    reset();
+    newRound();
     updateUI(1);
     showBanner('策划面板已应用');
   }
@@ -4117,7 +4271,10 @@
     biliEl('biliConfirm').addEventListener('click', function () {
       if (bili.target) {
         lastBiliSide = bili.target.side;      // 记住这次调的是谁
-        applyBuff(bili.target, duckUI.hp, duckUI.atk);
+        // v3.4.1：数值没动就别再 applyBuff 一次——原来点一下确认等于白送一管满护盾
+        if (duckUI.hp !== buff.hp || duckUI.atk !== buff.atk) {
+          applyBuff(bili.target, duckUI.hp, duckUI.atk);
+        }
       }
       closeBili();
       showBanner('增益已确认');
@@ -4140,10 +4297,16 @@
       if (e.target === biliEl('biliMask')) closeBili();
     });
 
-    // 策划面板
-    biliEl('btnDesigner').addEventListener('click', function () {
-      buildDesigner();
-      biliEl('designer').classList.add('show');
+    // 策划面板：v3.4.1 起先过一道口令（按上一局赢家定）
+    biliEl('btnDesigner').addEventListener('click', function () { openPwGate(); });
+    biliEl('pwOk').addEventListener('click', function () { submitPw(); });
+    biliEl('pwNo').addEventListener('click', function () { closePwGate(); });
+    biliEl('pwMask').addEventListener('click', function (e) {
+      if (e.target === biliEl('pwMask')) closePwGate();
+    });
+    biliEl('pwInput').addEventListener('keydown', function (e) {
+      if (e.key === 'Enter') { e.preventDefault(); submitPw(); }
+      else biliEl('pwBox').classList.remove('bad');
     });
     biliEl('dClose').addEventListener('click', function () {
       biliEl('designer').classList.remove('show');
@@ -4159,7 +4322,7 @@
       duckUI.atk = CFG.duck.buff.atkDefault;
       closeBili();
       buildHud();
-      reset();
+      newRound();
       updateUI(1);
       showBanner('已恢复默认数值');
     });
@@ -4194,6 +4357,7 @@
   // ==========================================================================
   let bannerT = 0;
   function showBanner(text, dur) {
+    if (PRECOMP) return;                 // 预演不碰 UI
     const el = document.getElementById('banner');
     if (!text) { el.classList.remove('show'); return; }
     el.textContent = text;
@@ -4255,7 +4419,7 @@
     say('本局 M V P，' + name + '，剩余生命百分之' + rate);
 
     const again = document.getElementById('btnAgain');
-    if (again) again.addEventListener('click', function (e) { e.stopPropagation(); reset(); });
+    if (again) again.addEventListener('click', function (e) { e.stopPropagation(); newRound(); });
   }
 
   // 苹果（F1 冲线）专属结算
@@ -4287,16 +4451,16 @@
     say('苹果冲线，比赛结束');
 
     const again = document.getElementById('btnAgain');
-    if (again) again.addEventListener('click', function (e) { e.stopPropagation(); reset(); });
+    if (again) again.addEventListener('click', function (e) { e.stopPropagation(); newRound(); });
   }
 
   let detailOn = false;
 
-  document.getElementById('btnReset').addEventListener('click', () => { reset(); });
+  document.getElementById('btnReset').addEventListener('click', () => { newRound(); });
 
   // 结算画面：点卡片外区域也能重开
   document.getElementById('overlay').addEventListener('click', (e) => {
-    if (mvpOn && e.target.id === 'overlay') reset();
+    if (mvpOn && e.target.id === 'overlay') newRound();
   });
 
   // 项目主页按钮：指向主仓库，不是 index.html 那个预览仓库
@@ -4434,6 +4598,7 @@
 
   // force = true 时打断当前播报（用于大招 / 阵亡这种关键节点）
   function say(text, force) {
+    if (PRECOMP) return;
     // 语音永远走系统默认输出（speechSynthesis 不支持指定设备）
     if (!TTS.on || !window.speechSynthesis) return;
     if (force) window.speechSynthesis.cancel();
@@ -4455,7 +4620,7 @@
   initTTS();
   initBili();
   seedSnow();
-  reset();
+  newRound();
   resize();
 
   let last = performance.now(), acc = 0;
