@@ -3,10 +3,10 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>兔子 vs 史莱姆 vs 摇摆鸭 vs 苹果 · 实时演算 v3.3.4</title>
+<title>兔子 vs 史莱姆 vs 摇摆鸭 vs 苹果 · 实时演算 v3.4.0</title>
 <!--
   ============================================================================
-  兔子 vs 史莱姆 vs 摇摆鸭 vs 苹果 · 实时演算 v3.3.4
+  兔子 vs 史莱姆 vs 摇摆鸭 vs 苹果 · 实时演算 v3.4.0
   ----------------------------------------------------------------------------
   单文件，双击即可运行；所有图片以 base64 内联。
 
@@ -78,6 +78,28 @@
     切段一律 0.18s 交叉淡入淡出。
     弹窗自动结算：同一局第 2 次起、且和上次调的是同一阵营才倒计时（5 秒），
     碰一下弹窗/拖滑块就立刻停掉，改由玩家点确认。
+
+  【v3.4 冰岛 BGM（Cafuné，73 BPM）】
+    素材来自 Premiere 工程里的 1_Tek It - Cafuné_(Vocals) 序列结构：
+      第一轨 音乐块 / 第二轨 背景音乐 / 第三轨 人声
+
+    audio/ice-hit.mp3  冰冰冰 —— 冰岛冲击落地那一下
+
+    四块按 73 BPM 小节切（_build_ice_music.py 可重切）：
+      ice-1.mp3  第一块 12 小节  纯伴奏
+      ice-2.mp3  第二块  2 小节  伴奏 + 人声 0.10（极轻）→ 第一阶段的循环块
+      ice-3.mp3  第三块 12 小节  伴奏 + 人声 0.34（稍强，压在伴奏下，像和声）
+      ice-4.mp3  第四块 12 小节  同上 → 第二阶段的循环块
+
+    阶段推进：
+      第一次冰岛冲击 → 阶段一：第一块 → 第二块无限循环
+      任一方血量 ≤ 15%，或第二次冰岛冲击 → 阶段二：第三块 → 第四块循环
+      （第一阶段至少走满 6 小节 ≈ 20s 才许切，切换落下一小节线上，0.5s 交叉）
+      K.O. → 1.6s 淡出收尾
+    两段 BGM 撞车（冰岛 BGM 遇到 F1 发车音乐）时：两段同时放，一强一弱，
+    3 秒一循环，强弱切换用 0.5s 交叉淡入淡出，谁都不掐死谁。
+    音乐一响，兔子按 73 BPM 上下弹动（纯绘制偏移，碰撞半径和受击判定完全不变）。
+
 
   【语音播报】
   用浏览器自带 TTS（speechSynthesis），播报技能释放、对轴、K.O. 和 MVP。
@@ -878,7 +900,7 @@
           <div class="dt"><b id="duckName">摇摆鸭 · 中立</b><span id="duckState">撞击 0 / 20</span></div>
           <div class="dp"><i id="duckProg"></i></div>
         </div>
-        <div class="ver-chip">v3.3.4</div>
+        <div class="ver-chip">v3.4.0</div>
         <div class="banner" id="banner"></div>
         <div class="overlay" id="overlay">
           <div class="ko" id="koText">K.O.</div>
@@ -1009,6 +1031,20 @@
     arena: {
       w: 1080, h: 740,       // 逻辑画布尺寸（约 3:2，比之前更大）
       border: 6              // 角色离边框的最小距离
+    },
+
+    // ---- v3.4 冰岛 BGM（Cafuné）----
+    music: {
+      bpm: 73,               // 曲子速度：兔子按这个拍子上下弹
+      gain: 0.62,            // 冰岛 BGM 总线音量（F1 BGM 是 0.6）
+      hop: 0.17,             // 弹跳高度 = 该值 × 兔子身高
+      stage2Hp: 0.15,        // 任一方血量 ≤ 这个比例 → 进第二阶段（决战段）
+      stage1MinBars: 6,      // 第一阶段至少走满几小节才允许切第二阶段（6 × 3.29s ≈ 20s）
+      fadeIn: 0.35,          // 起播淡入
+      fadeOut: 1.6,          // K.O. 收尾淡出
+      crossFade: 0.5,        // 换块 / 换阶段的交叉时间
+      conflictCycle: 3.0,    // 两段 BGM 撞车：3 秒一循环
+      conflictLow: 0.26      // 撞车时被压下去那一段的倍数（一强一弱）
     },
 
     // ---- 兔子 ----
@@ -1163,11 +1199,21 @@
   };
 
   // v3.3 F1 BGM：a = 第一段（律动）/ b = 第二段（脉冲推进）/ r = 发车 riser / c = 冲线主段
+  // v3.4 追加：hit = 冰冰冰（冰岛冲击落地 0.86s）
   const AUD_SRC = {
     a: '__AUD_A__',
     b: '__AUD_B__',
     r: '__AUD_R__',
-    c: '__AUD_C__'
+    c: '__AUD_C__',
+    hit: '__AUD_HIT__'
+  };
+
+  // v3.4 冰岛 BGM：Cafuné 按 73 BPM 切成四块（i2 / i4 是循环块）
+  const ICE_BLOCKS = {
+    i1: '__AUD_I1__',
+    i2: '__AUD_I2__',
+    i3: '__AUD_I3__',
+    i4: '__AUD_I4__'
   };
 
   const cv = document.getElementById('cv');
@@ -1216,6 +1262,9 @@
     SFX.out.connect(comp).connect(SFX.ctx.destination);
     useDefaultOutput();
     BGM.init();
+    ICE.resume();
+    // 解开音效锁之后后台把四块 BGM 解码好，别等第一次冲击才开始解（会有 1 秒空窗）
+    setTimeout(function () { ICE.ensure(); }, 1200);
   }
 
   // v3.3 音频输出：永远跟随系统默认设备。
@@ -1317,12 +1366,276 @@
     },
     setOn(v) {
       this.on = v;
-      if (this.master) this.master.gain.value = v ? 0.6 : 0;
+      if (this.master) this.master.gain.value = v ? 0.6 * (this.duckK == null ? 1 : this.duckK) : 0;
+    },
+    // v3.4：和冰岛 BGM 抢音量时，把 F1 这一路压下去 / 抬回来（0.5s 交叉）
+    duck(v, dur) {
+      this.duckK = v;
+      if (!SFX.ctx || !this.master) return;
+      const t = SFX.ctx.currentTime;
+      const g = this.master.gain;
+      try { g.cancelScheduledValues(t); } catch (e) { }
+      g.setValueAtTime(g.value, t);
+      g.linearRampToValueAtTime(this.on ? 0.6 * v : 0, t + (dur || 0.2));
+    }
+  };
+
+  // ==========================================================================
+  //  v3.4  冰岛 BGM（Cafuné · 四块 · 两阶段 · 和 F1 抢音量）
+  //   阶段一：i1（第一块，12 小节）→ i2（第二块，循环）
+  //   阶段二：i3（第三块，长段 + 人声）→ i4（第四块，循环）
+  //   人声已经按 0.10 / 0.34 / 0.34 混进各块，切块即换人声强弱
+  // ==========================================================================
+  const ICE = {
+    on: true,
+    buf: {}, loading: false, loaded: false, waiters: [],
+    stage: 0,                    // 0 未开播 / 1 阶段一 / 2 阶段二
+    bus: null, cur: null, curKey: '', nodes: [],
+    beat0: 0,                    // 第一个正拍在 AudioContext 时间轴上的位置
+    chainTimer: 0,
+    pumpOn: false, pumpStrongIce: true, pumpTimer: 0,
+
+    b64buf(uri) {
+      const bin = atob(uri.slice(uri.indexOf(',') + 1));
+      const n = bin.length, bytes = new Uint8Array(n);
+      for (let i = 0; i < n; i++) bytes[i] = bin.charCodeAt(i);
+      return bytes.buffer;
+    },
+
+    bus_() {
+      if (this.bus || !SFX.ctx) return this.bus;
+      this.bus = SFX.ctx.createGain();
+      this.bus.gain.value = this.on ? CFG.music.gain : 0;
+      this.bus.connect(SFX.ctx.destination);
+      return this.bus;
+    },
+
+    // 四块一共 1.7MB，别在开局就解码，等第一次冰岛冲击再解
+    ensure(cb) {
+      if (!SFX.ctx) return;
+      this.bus_();
+      if (cb) {
+        if (this.loaded) cb();
+        else this.waiters.push(cb);
+      }
+      if (this.loaded || this.loading) return;
+      this.loading = true;
+      const keys = Object.keys(ICE_BLOCKS);
+      let left = keys.length;
+      const done = () => {
+        if (--left > 0) return;
+        this.loading = false; this.loaded = true;
+        const q = this.waiters; this.waiters = [];
+        for (const fn of q) { try { fn(); } catch (e) { } }
+      };
+      for (const k of keys) {
+        let ab;
+        try { ab = this.b64buf(ICE_BLOCKS[k]); } catch (e) { done(); continue; }
+        SFX.ctx.decodeAudioData(ab,
+          (buf) => { this.buf[k] = buf; done(); },
+          () => { done(); });
+      }
+    },
+
+    play(key, opt) {
+      opt = opt || {};
+      if (!SFX.ctx || !this.buf[key]) return null;
+      const c = SFX.ctx;
+      const when = Math.max(c.currentTime + 0.01, opt.when == null ? c.currentTime + 0.05 : opt.when);
+      const fade = opt.fade == null ? CFG.music.crossFade : opt.fade;
+      const src = c.createBufferSource();
+      src.buffer = this.buf[key];
+      src.loop = !!opt.loop;
+      const g = c.createGain();
+      g.gain.setValueAtTime(0.0001, when);
+      g.gain.linearRampToValueAtTime(1, when + Math.max(0.02, fade));
+      src.connect(g); g.connect(this.bus_());
+      src.start(when);
+      const node = { src: src, g: g, key: key, when: when, dur: this.buf[key].duration, loop: !!opt.loop };
+      this.nodes.push(node);
+      if (this.nodes.length > 8) this.nodes.shift();   // 只留最近几个，别一直涨
+      return node;
+    },
+
+    // 换块：旧的淡出、新的淡入（衔接块用 0.03s，换阶段用 0.5s）
+    swap(key, when, loop, fade) {
+      const c = SFX.ctx;
+      if (this.cur) {
+        const o = this.cur;
+        try {
+          o.g.gain.cancelScheduledValues(when);
+          o.g.gain.setValueAtTime(o.g.gain.value, when);
+          o.g.gain.linearRampToValueAtTime(0.0001, when + fade);
+          o.src.stop(when + fade + 0.06);
+        } catch (e) { }
+      }
+      const n = this.play(key, { when: when, loop: loop, fade: fade });
+      if (n) { this.cur = n; this.curKey = key; }
+      return n;
+    },
+
+    start() {
+      if (!this.on || this.stage > 0) return;
+      this.stage = 1;
+      this.ensure(() => {
+        if (this.stage !== 1 || !this.buf.i1) return;
+        const c = SFX.ctx;
+        const t0 = c.currentTime + 0.06;
+        this.beat0 = t0; this.t0 = t0;
+        const n1 = this.play('i1', { when: t0, fade: CFG.music.fadeIn });
+        if (!n1) return;
+        this.cur = n1; this.curKey = 'i1';
+        // 第一块放完：还在第一阶段 → 第二块无缝循环（原曲里本来就接着）
+        const at = n1.when + n1.dur - 0.02;
+        this.chainTimer = setTimeout(() => {
+          if (this.stage !== 1) return;
+          this.swap('i2', Math.max(SFX.ctx.currentTime + 0.02, at), true, 0.05);
+        }, Math.max(0, (at - 0.06 - c.currentTime) * 1000));
+      });
+    },
+
+    // 第二阶段请求：落在下一个小节线上切（最多等 3.3s），别半拍切歌。
+    // 不硬等第一块放完——实战里第一块还有 30 多秒，等它放完这局都结束了，
+    // 第三块（带人声的高潮）就永远听不到。
+    toStage2() {
+      if (!this.on || this.stage !== 1) return;
+      const c = SFX.ctx;
+      const bar = 60 / CFG.music.bpm * 4;
+      const base = this.cur ? this.cur.when : c.currentTime;
+      let at = base + Math.ceil((c.currentTime + 0.25 - base) / bar) * bar;
+      // 第一阶段至少走满 6 小节，不然开场刚起个头就被切走
+      const earliest = this.t0 + CFG.music.stage1MinBars * bar;
+      if (at < earliest) at = earliest;
+      if (at < c.currentTime + 0.12) at = c.currentTime + 0.12;
+      this.beginStage2(at);
+    },
+
+    beginStage2(at) {
+      this.stage = 2;
+      this.ensure(() => {
+        if (this.stage !== 2 || !this.buf.i3) return;
+        const c = SFX.ctx;
+        const n3 = this.swap('i3', Math.max(c.currentTime + 0.02, at), false, CFG.music.crossFade);
+        if (!n3) return;
+        const end = n3.when + n3.dur - 0.02;
+        this.chainTimer = setTimeout(() => {
+          if (this.stage !== 2) return;
+          this.swap('i4', Math.max(SFX.ctx.currentTime + 0.02, end), true, 0.05);
+        }, Math.max(0, (end - 0.06 - c.currentTime) * 1000));
+      });
+    },
+
+    onCast(n) {
+      if (!this.on) return;
+      if (n <= 1) this.start();
+      else this.toStage2();
+    },
+
+    // 极端情况兜底：冲击发生在音效还没解锁之前（阶段记上了但没声），
+    // 一旦用户点过页面、AudioContext 起来，按当前阶段补播
+    resume() {
+      if (!SFX.ctx || !this.stage || this.cur) return;
+      this.ensure();
+      if (this.stage === 2) this.beginStage2(SFX.ctx.currentTime + 0.06);
+      else { this.stage = 0; this.start(); }
+    },
+
+    finish(fast) {
+      this.stage = 0;
+      this.setPump(false);
+      if (this.chainTimer) { clearTimeout(this.chainTimer); this.chainTimer = 0; }
+      if (!SFX.ctx) return;
+      const c = SFX.ctx, d = fast ? 0.3 : CFG.music.fadeOut;
+      // 连「已经排好、还没开声」的下一块一起掐掉，否则 K.O. 之后它会自己冒出来
+      for (const o of this.nodes) {
+        try {
+          o.g.gain.cancelScheduledValues(c.currentTime);
+          o.g.gain.setValueAtTime(o.g.gain.value, c.currentTime);
+          o.g.gain.linearRampToValueAtTime(0.0001, c.currentTime + d);
+          o.src.stop(c.currentTime + d + 0.1);
+        } catch (e) { }
+      }
+      this.nodes.length = 0;
+      this.cur = null; this.curKey = '';
+    },
+
+    // ---- 和 F1 抢音量：两段同时放，3 秒一循环，一强一弱，0.5s 交叉切换 ----
+    setPump(v) {
+      if (v === this.pumpOn) return;
+      this.pumpOn = v;
+      if (this.pumpTimer) { clearInterval(this.pumpTimer); this.pumpTimer = 0; }
+      if (!v) {
+        this.level(1);
+        BGM.duck(1);
+        return;
+      }
+      this.pumpStrongIce = true;
+      this.level(1, 0.05);
+      BGM.duck(CFG.music.conflictLow, 0.05);
+      this.pumpTimer = setInterval(() => {
+        if (!this.pumpOn) return;
+        this.pumpStrongIce = !this.pumpStrongIce;
+        const k = CFG.music.conflictLow;
+        this.level(this.pumpStrongIce ? 1 : k);
+        BGM.duck(this.pumpStrongIce ? k : 1);
+      }, CFG.music.conflictCycle / 2 * 1000);
+    },
+
+    level(v, dur) {
+      if (!SFX.ctx || !this.bus) return;
+      const t = SFX.ctx.currentTime, d = dur == null ? CFG.music.crossFade : dur;
+      const g = this.bus.gain;
+      try { g.cancelScheduledValues(t); } catch (e) { }
+      g.setValueAtTime(g.value, t);
+      g.linearRampToValueAtTime(this.on ? CFG.music.gain * v : 0, t + d);
+    },
+
+    update() {
+      if (!SFX.ctx) return;
+      if (!this.stage) { if (this.pumpOn) this.setPump(false); return; }
+      // 决战段：任一方血量见底，或第二次冰岛冲击，都切第二阶段
+      const M = CFG.music;
+      if (this.stage === 1 && (rabbit.hp <= rabbit.maxHp * M.stage2Hp || slime.hp <= slime.maxHp * M.stage2Hp)) {
+        this.toStage2();
+      }
+      // F1 发车音乐一响 → 两段同时放、一强一弱
+      const f1 = !!(BGM.curKey && BGM.on);
+      if (f1 !== this.pumpOn) this.setPump(f1);
+    },
+
+    // 音乐在放的时候，兔子按 BPM 弹：只影响绘制，碰撞半径 / 受击判定一点不动
+    dancing() {
+      return this.stage > 0 && !!this.cur && !!SFX.ctx && SFX.ctx.state === 'running';
+    },
+
+    beat() {
+      if (!SFX.ctx) return 0;
+      const p = (SFX.ctx.currentTime - this.beat0) / (60 / CFG.music.bpm);
+      return p - Math.floor(p);
+    },
+
+    bob(f) {
+      if (!this.dancing()) return null;
+      const p = this.beat();
+      const s = Math.sin(Math.PI * p);                       // 0 落地 → 1 最高 → 0 落地
+      const land = Math.max(0, 1 - p * 5);                   // 落地那一下压扁
+      const sy = 1 + 0.10 * s - 0.12 * land * land;
+      const sx = 1 - 0.075 * s + 0.10 * land * land;
+      return {
+        y: -f.hh * CFG.music.hop * Math.pow(s, 0.85) + f.hh * (1 - sy),  // 底部不离地
+        sx: sx, sy: sy, air: s
+      };
+    },
+
+    setOn(v) {
+      this.on = v;
+      this.level(this.pumpOn ? (this.pumpStrongIce ? 1 : CFG.music.conflictLow) : 1, 0.1);
     }
   };
 
   window.__sfx = SFX;
   window.__bgm = BGM;
+  window.__ice = ICE;
 
   function noise(dur) {
     const sr = SFX.ctx.sampleRate, len = Math.ceil(sr * dur);
@@ -1684,6 +1997,7 @@
     APL.triggers = 0; APL.uiAcc = 0;
     document.body.classList.remove('car-go', 'car-hit');
     BGM.stop();               // 上一局的高潮持续到本轮开始，再渐弱收掉
+    ICE.finish(true);         // v3.4：冰岛 BGM 立即收掉，阶段归零
     paintLamps();
     paintStrip();
     const _f1b = document.getElementById('f1Board');
@@ -1796,6 +2110,7 @@
     if (target.hp <= 0) {
       over = target === rabbit ? 'slime' : 'rabbit';
       overT = 0; mvpOn = false;
+      ICE.finish();          // v3.4：冰岛 BGM 1.6s 淡出收尾
       abortApple();
       closeBili(true);
       sfxKO();
@@ -1832,6 +2147,20 @@
     return atkDmg(rabbit, CFG.rabbit.dmgAtkRatio);
   }
 
+  // v3.4 冰冰冰：Premiere 里配好的冰岛冲击音效，叠在合成音之上
+  function iceHitSample(vol) {
+    if (!SFX.ctx || SFX.muted) return;
+    const b = BGM.buf && BGM.buf.hit;
+    if (!b) return;
+    const c = SFX.ctx;
+    const s = c.createBufferSource();
+    s.buffer = b;
+    const g = c.createGain();
+    g.gain.value = vol == null ? 0.95 : vol;
+    s.connect(g); g.connect(SFX.out);
+    s.start(c.currentTime);
+  }
+
   function castIce() {
     const U = CFG.rabbit.ult;
     const canCounter = S.moral.cd <= 0 && S.moral.air <= 0;
@@ -1846,6 +2175,8 @@
 
     sfxIce();
     sfxFreeze();
+    iceHitSample();          // v3.4 冰冰冰：冰岛砸下来那一下
+    ICE.onCast(R.ultCount);  // v3.4 第一次冲击起 BGM，第二次（或残血）进第二阶段
     shake(1.8);
 
     // 释放瞬间回血：此前累计造成伤害的 30%
@@ -2493,6 +2824,7 @@
     slime.stun = Math.max(slime.stun, 1.5);
 
     over = 'apple'; overT = 0; mvpOn = false;
+    ICE.finish();            // v3.4：法拉利冲线，冰岛 BGM 一起收
     paintStrip();
     closeBili(true);
     sfxKO(); shake(4.2);
@@ -2740,12 +3072,15 @@
     const oy = sk ? Math.cos(clock * 71) * 2.6 * sk : 0;
     const sq = f.squash > 0 ? f.squash / 0.24 : 0;
     const floatY = f.sky > 0 ? -56 - Math.sin(clock * 2.4) * 6 : 0;
+    // v3.4：冰岛 BGM 一响，兔子跟着 73 BPM 上下弹（纯绘制，不动 f.x / f.y / f.rc）
+    const bob = (f === rabbit && !dying) ? ICE.bob(f) : null;
+    const bobY = bob ? bob.y : 0;
 
     ctx.save();
-    ctx.globalAlpha = 0.2;
+    ctx.globalAlpha = bob ? 0.2 - 0.1 * bob.air : 0.2;
     ctx.fillStyle = '#062033';
     ctx.beginPath();
-    ctx.ellipse(f.x, f.y + f.hh * 0.88 + 6, f.hw * 0.78, f.hw * 0.22, 0, 0, Math.PI * 2);
+    ctx.ellipse(f.x, f.y + f.hh * 0.88 + 6, f.hw * 0.78 * (bob ? 1 - 0.3 * bob.air : 1), f.hw * 0.22 * (bob ? 1 - 0.3 * bob.air : 1), 0, 0, Math.PI * 2);
     ctx.fill();
     ctx.restore();
 
@@ -2781,8 +3116,9 @@
       ctx.restore();
       return;
     }
-    ctx.translate(f.x + ox, f.y + oy + floatY);
+    ctx.translate(f.x + ox, f.y + oy + floatY + bobY);
     if (sq > 0) ctx.scale(1 + 0.1 * sq, 1 - 0.1 * sq);
+    if (bob) ctx.scale(bob.sx, bob.sy);
     if (f.face < 0) ctx.scale(-1, 1);
     ctx.drawImage(img[f.key], -f.hw, -f.hh, f.dw, f.dh);
     ctx.restore();
@@ -2791,7 +3127,8 @@
       ctx.save();
       ctx.globalAlpha = (f.flash / 0.2) * 0.45;
       ctx.globalCompositeOperation = 'lighter';
-      ctx.translate(f.x + ox, f.y + oy + floatY);
+      ctx.translate(f.x + ox, f.y + oy + floatY + bobY);
+      if (bob) ctx.scale(bob.sx, bob.sy);
       if (f.face < 0) ctx.scale(-1, 1);
       ctx.drawImage(img[f.key], -f.hw, -f.hh, f.dw, f.dh);
       ctx.restore();
@@ -3982,6 +4319,7 @@
     this.classList.toggle('on', SFX.muted);
     if (SFX.out) SFX.out.gain.value = SFX.muted ? 0 : 0.55;
     BGM.setOn(!SFX.muted);
+    ICE.setOn(!SFX.muted);
     if (!SFX.muted) audioInit();
   });
 
@@ -4141,6 +4479,7 @@
       if (bannerT <= 0) document.getElementById('banner').classList.remove('show');
     }
 
+    ICE.update();
     render();
     syncIceDom();
     updateUI(dt);
