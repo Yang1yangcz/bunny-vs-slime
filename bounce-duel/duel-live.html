@@ -3,10 +3,10 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>兔子 vs 史莱姆 vs 摇摆鸭 vs 苹果 · 实时演算 v3.4.6</title>
+<title>兔子 vs 史莱姆 vs 摇摆鸭 vs 苹果 · 实时演算 v3.4.7</title>
 <!--
   ============================================================================
-  兔子 vs 史莱姆 vs 摇摆鸭 vs 苹果 · 实时演算 v3.4.6
+  兔子 vs 史莱姆 vs 摇摆鸭 vs 苹果 · 实时演算 v3.4.7
   ----------------------------------------------------------------------------
   单文件，双击即可运行；所有图片以 base64 内联。
 
@@ -115,6 +115,15 @@
     - iceDing 0.12s 合一，音量 0.52/0.30 → 0.36/0.20
     - sfxDuck 隔一次响一次（撞鸭子一秒能撞 5 次，原来是一片「啾啾啾」）
     - 节流基准用游戏时钟 clock，reset() 里一并归零（否则新局会整局静音）
+
+  【v3.4.7 中文口令】
+    密码都是中文（少爷 / 折原酱 / F1），输入法必须能用：
+    - pwInput 加了 compositionstart/end，keydown 里 e.isComposing / keyCode 229 / 组合态直接 return。
+      原来组合期间按回车（选词上屏）会被当成提交 → 判定失败 → 清空输入框，等于打一次废一次。
+    - submitPw() 里再挡一次组合态。
+    - 右侧加了「显示 / 隐藏」开关（中文遮成圆点看不出打没打对）；
+      注意别用 class .on —— 全局有 button.on{background:var(--ink)}，会把按钮糊成深蓝块。
+    - 字距 .16em → .06em（原来那个值是给英文占位留的）。
 
   【v3.4.4 预演号】
     左上角那个数字（1 兔子 / 2 史莱姆 / 3 苹果 …）：
@@ -911,11 +920,25 @@
     width:min(280px,78vw);background:#fff;border:2px solid var(--ink);border-radius:12px;
     padding:16px;box-shadow:0 18px 44px rgba(0,0,0,.28);
   }
+  .pw-field{position:relative}
   .pw-box input{
     width:100%;height:38px;border:2px solid var(--ink);border-radius:8px;outline:none;
-    font-family:inherit;font-size:16px;letter-spacing:.16em;text-align:center;
-    color:var(--ink);background:#f7fcff;padding:0 10px;
+    /* v3.4.7：口令是中文，字距别拉太开（原来 .16em 是给英文占位用的） */
+    font-family:inherit;font-size:16px;letter-spacing:.06em;text-align:center;
+    color:var(--ink);background:#f7fcff;padding:0 50px 0 10px;
   }
+  /* v3.4.7：中文口令遮成圆点根本看不出打没打对，给个「显示」开关 */
+  .pw-eye{
+    position:absolute;right:5px;top:50%;transform:translateY(-50%);
+    border:0;background:transparent;box-shadow:none;padding:5px 7px;
+    cursor:pointer;border-radius:6px;
+    font-family:inherit;font-size:11px;font-weight:700;color:#8a95a0;
+    line-height:1;transition:background .15s ease,color .15s ease;
+  }
+  .pw-eye:hover{background:rgba(10,42,63,.08);color:var(--ink)}
+  .pw-eye:active{transform:translateY(-50%);box-shadow:none}
+  /* 不能用 .on：全局有 button.on{background:var(--ink);color:#fff} */
+  .pw-eye.shown{color:#00aeec;background:rgba(0,174,236,.10)}
   .pw-box.bad input{border-color:#ff2f28;background:#fff2f1}
   .pw-row{display:flex;gap:10px;margin-top:12px}
   .pw-btn{
@@ -961,7 +984,7 @@
           <div class="dt"><b id="duckName">摇摆鸭 · 中立</b><span id="duckState">撞击 0 / 20</span></div>
           <div class="dp"><i id="duckProg"></i></div>
         </div>
-        <div class="ver-chip">v3.4.6</div>
+        <div class="ver-chip">v3.4.7</div>
         <div class="banner" id="banner"></div>
         <div class="overlay" id="overlay">
           <div class="ko" id="koText">K.O.</div>
@@ -1082,7 +1105,10 @@
 <!-- v3.4.4 策划面板口令：只有一个输入框 -->
 <div class="pw-mask" id="pwMask">
   <div class="pw-box" id="pwBox">
-    <input id="pwInput" type="password" autocomplete="off" maxlength="16" spellcheck="false">
+    <div class="pw-field">
+      <input id="pwInput" type="password" autocomplete="off" maxlength="16" spellcheck="false">
+      <button class="pw-eye" id="pwEye" type="button">显示</button>
+    </div>
     <div class="pw-row">
       <button class="pw-btn" id="pwNo">取消</button>
       <button class="pw-btn primary" id="pwOk">确定</button>
@@ -4350,6 +4376,10 @@
     if (!m || !box || !inp) return;
     box.classList.remove('bad');
     inp.value = '';
+    // 每次打开都回到遮住状态
+    inp.type = 'password';
+    const eye = document.getElementById('pwEye');
+    if (eye) { eye.textContent = '显示'; eye.classList.remove('shown'); }
     m.classList.add('show');
     setTimeout(function () { try { inp.focus(); } catch (e) { } }, 30);
   }
@@ -4357,9 +4387,12 @@
     const m = document.getElementById('pwMask');
     if (m) m.classList.remove('show');
   }
+  let pwComposingNow = false;      // 组合态标志：submitPw 里再挡一次
+
   function submitPw() {
     const box = document.getElementById('pwBox');
     const inp = document.getElementById('pwInput');
+    if (pwComposingNow) return;    // 候选还没上屏，别拿拼音去比对
     const need = panelPw();
     const v = (inp.value || '').trim();
     if (!(v === need || (need === 'F1' && v.toUpperCase() === 'F1'))) {
@@ -4487,12 +4520,27 @@
 
     // 策划面板：v3.4.4 起先过一道口令（按上一局赢家定）
     biliEl('btnDesigner').addEventListener('click', function () { openPwGate(); });
+    biliEl('pwEye').addEventListener('click', function () {
+      const inp = biliEl('pwInput');
+      const show = inp.type === 'password';
+      inp.type = show ? 'text' : 'password';
+      this.textContent = show ? '隐藏' : '显示';
+      this.classList.toggle('shown', show);
+      inp.focus();
+    });
     biliEl('pwOk').addEventListener('click', function () { submitPw(); });
     biliEl('pwNo').addEventListener('click', function () { closePwGate(); });
     biliEl('pwMask').addEventListener('click', function (e) {
       if (e.target === biliEl('pwMask')) closePwGate();
     });
+    // v3.4.7：口令是中文的，必须让输入法正常工作。
+    // 原来组合期间按回车（选词上屏）会被当成「提交」，判定失败又清空输入框，
+    // 打「折原酱」时每选一次词就白打一次 —— 看起来就是「输入法用不了」。
+    biliEl('pwInput').addEventListener('compositionstart', function () { pwComposingNow = true; });
+    biliEl('pwInput').addEventListener('compositionend', function () { pwComposingNow = false; });
     biliEl('pwInput').addEventListener('keydown', function (e) {
+      // isComposing / keyCode 229 都是浏览器在组合态下的标记
+      if (e.isComposing || e.keyCode === 229 || pwComposingNow) return;
       if (e.key === 'Enter') { e.preventDefault(); submitPw(); }
       else biliEl('pwBox').classList.remove('bad');
     });
