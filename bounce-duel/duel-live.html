@@ -3,10 +3,10 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>兔子 vs 史莱姆 vs 摇摆鸭 vs 苹果 · 实时演算 v3.4.3</title>
+<title>兔子 vs 史莱姆 vs 摇摆鸭 vs 苹果 · 实时演算 v3.4.4</title>
 <!--
   ============================================================================
-  兔子 vs 史莱姆 vs 摇摆鸭 vs 苹果 · 实时演算 v3.4.3
+  兔子 vs 史莱姆 vs 摇摆鸭 vs 苹果 · 实时演算 v3.4.4
   ----------------------------------------------------------------------------
   单文件，双击即可运行；所有图片以 base64 内联。
 
@@ -66,7 +66,7 @@
     apple.carSpeed / carLen     赛车冲线速度 / 显示宽度（近满屏，从右侧冲入）
     apple.stun                  发车瞬间定住兔子多久（2.4s）
     苹果已经不是兔子的二技能了：兔子技能卡回到巨锤普攻，苹果状态只在标题下面那条。
-    v3.4.3：arena 里那块牌子不再是五盏灯，直接写「X.X 秒后发车」读秒；标题条右侧也挂一个小的。
+    v3.4.4：arena 里那块牌子不再是五盏灯，直接写「X.X 秒后发车」读秒；标题条右侧也挂一个小的。
 
   【v3.3 鸭之祝福 = 护盾】
     duck.buff.hpDefault / atkDefault   护盾量 / 攻击加成（0.18 / 0.14）
@@ -106,7 +106,7 @@
     音乐一响，兔子按 73 BPM 上下弹动（纯绘制偏移，碰撞半径和受击判定完全不变）。
 
 
-  【v3.4.3 预演号】
+  【v3.4.4 预演号】
     左上角那个数字（1 兔子 / 2 史莱姆 / 3 苹果 …）：
       predict.everySec = 4   对局中每隔 4 秒从当前局面重算一次，数字跟着局面变
     做法：snapState() 整份快照 → 跑完 → restoreState() 写回，随机数状态一起还原。
@@ -489,6 +489,19 @@
     border-color:#ff2f28;background:rgba(255,247,246,.97);
     box-shadow:0 3px 0 rgba(10,42,63,.75), 0 0 16px rgba(255,47,40,.35);
   }
+  /* v3.4.4：状态条里的发车进度条 */
+  .apple-chip .ac-main{min-width:150px}
+  .apple-chip .ac-bar{
+    position:relative;height:5px;margin-top:5px;border-radius:3px;
+    background:rgba(10,42,63,.13);overflow:hidden;
+  }
+  .apple-chip .ac-bar i{
+    position:absolute;left:0;top:0;bottom:0;width:0;border-radius:3px;
+    background:linear-gradient(90deg,#ffb03a,#ff2f28);
+    transition:width .15s linear, background .2s ease;
+  }
+  .apple-chip .ac-bar i.go{background:linear-gradient(90deg,#5ce08d,#1f9d55)}
+  .apple-chip .ac-bar i.done{background:#9fb4c2}
   .ac-cd{
     flex:none;min-width:44px;text-align:center;padding:4px 7px;border-radius:8px;
     font-family:"SF Mono",Consolas,ui-monospace,monospace;font-size:13px;font-weight:900;
@@ -498,9 +511,9 @@
   .ac-cd.go{color:#1f9d55;background:rgba(67,209,122,.12);border-color:rgba(31,157,85,.4)}
   body.ice-mode .apple-chip .ac-cond{color:#8fb6c9}
 
-  /* v3.3.2：红绿灯移到战场正中偏下一点 */
+  /* v3.4.4：灯板挪回上方（原来在 57%，挡住交手） */
   .f1-board{
-    position:absolute;left:50%;top:57%;z-index:9;pointer-events:none;
+    position:absolute;left:50%;top:44%;z-index:9;pointer-events:none;
     transform:translate(-50%,-50%) translateY(-76px);opacity:0;
     transition:transform .4s cubic-bezier(.16,1,.3,1), opacity .22s ease;
   }
@@ -511,17 +524,23 @@
     border:2.5px solid var(--ink);
     box-shadow:0 5px 0 rgba(10,42,63,.5), inset 0 0 0 2px rgba(255,255,255,.07);
   }
-  /* v3.4.3：五盏灯改成一块倒计时牌 */
-  .f1-cd{display:flex;align-items:baseline;justify-content:center;gap:4px;min-width:104px;height:38px}
-  .f1-cd b{
-    font-family:"SF Mono",Consolas,ui-monospace,monospace;
-    font-size:34px;line-height:1;font-weight:900;letter-spacing:.01em;
-    color:#ff3b32;text-shadow:0 0 14px rgba(255,40,40,.5);
-    font-variant-numeric:tabular-nums;
+  /* v3.4.4：红灯改回来（五盏），倒计时进度条移到标题下面那条 */
+  .f1-lamps{display:flex;gap:9px}
+  .f1-lamps i{
+    width:25px;height:25px;border-radius:50%;
+    background:radial-gradient(circle at 34% 30%, #4c1616, #260707 72%);
+    box-shadow:inset 0 0 0 2px #000, inset 0 3px 5px rgba(0,0,0,.85);
+    transition:background .1s linear, box-shadow .1s linear;
   }
-  .f1-cd em{font-style:normal;font-size:12px;font-weight:900;color:#8ba1b0}
-  .f1-board.go .f1-cd b{color:#43d17a;text-shadow:0 0 16px rgba(67,209,122,.6);font-size:26px}
-  .f1-mark{margin-top:3px;text-align:center;font-size:9px;font-weight:900;letter-spacing:.2em;color:#7d93a3}
+  .f1-lamps i.on{
+    background:radial-gradient(circle at 34% 30%, #ffb3a8, #ff2323 52%, #9c0000 100%);
+    box-shadow:0 0 12px rgba(255,40,40,.95), 0 0 28px rgba(255,40,40,.55), inset 0 0 0 2px #5e0000;
+  }
+  .f1-board.go .f1-lamps i{
+    background:radial-gradient(circle at 34% 30%, #2a3038, #14181d 72%);
+    box-shadow:inset 0 0 0 2px #000;
+  }
+  .f1-mark{margin-top:5px;text-align:center;font-size:9px;font-weight:900;letter-spacing:.24em;color:#7d93a3}
 
   .finish-band{
     position:absolute;left:0;right:0;height:24px;z-index:8;pointer-events:none;
@@ -871,7 +890,7 @@
     .col+.col{border-left:0;border-top:2px dashed rgba(10,42,63,.18)}
   }
 
-  /* ---------- v3.4.3 左上角预演号（宋体 / 黑色 / 小 / 不显眼） ---------- */
+  /* ---------- v3.4.4 左上角预演号（宋体 / 黑色 / 小 / 不显眼） ---------- */
   #predNum{
     position:fixed;left:9px;top:6px;z-index:60;
     font-family:"SimSun","宋体","Songti SC",serif;
@@ -879,7 +898,7 @@
     pointer-events:none;user-select:none;-webkit-user-select:none;
   }
 
-  /* ---------- v3.4.3 策划面板密码框 ---------- */
+  /* ---------- v3.4.4 策划面板密码框 ---------- */
   .pw-mask{
     position:fixed;inset:0;z-index:90;display:none;
     align-items:center;justify-content:center;background:rgba(6,20,32,.42);
@@ -916,6 +935,7 @@
     <div class="ac-main">
       <b id="f1Name">苹果 · 中立</b>
       <span class="ac-cond" id="f1Cond">任意一方 ≤8% 血</span>
+      <div class="ac-bar"><i id="f1Bar"></i></div>
     </div>
     <div class="ac-cd" id="f1Mini">--</div>
   </div>
@@ -928,8 +948,8 @@
         <canvas id="cv"></canvas>
         <div class="f1-board" id="f1Board">
           <div class="f1-panel">
-            <div class="f1-cd"><b id="f1Num">--</b><em>s</em></div>
-            <div class="f1-mark" id="f1Mark">发车倒计时</div>
+            <div class="f1-lamps"><i></i><i></i><i></i><i></i><i></i></div>
+            <div class="f1-mark">START LIGHTS</div>
           </div>
         </div>
         <div class="finish-band top" id="bandTop"></div>
@@ -939,7 +959,7 @@
           <div class="dt"><b id="duckName">摇摆鸭 · 中立</b><span id="duckState">撞击 0 / 20</span></div>
           <div class="dp"><i id="duckProg"></i></div>
         </div>
-        <div class="ver-chip">v3.4.3</div>
+        <div class="ver-chip">v3.4.4</div>
         <div class="banner" id="banner"></div>
         <div class="overlay" id="overlay">
           <div class="ko" id="koText">K.O.</div>
@@ -1057,7 +1077,7 @@
   </div>
 </div>
 
-<!-- v3.4.3 策划面板口令：只有一个输入框 -->
+<!-- v3.4.4 策划面板口令：只有一个输入框 -->
 <div class="pw-mask" id="pwMask">
   <div class="pw-box" id="pwBox">
     <input id="pwInput" type="password" autocomplete="off" maxlength="16" spellcheck="false">
@@ -1083,7 +1103,7 @@
       border: 6              // 角色离边框的最小距离
     },
 
-    // ---- v3.4.3 预演号 ----
+    // ---- v3.4.4 预演号 ----
     predict: {
       everySec: 4            // 对局中每隔几秒从当前局面重算一次「谁会赢」（0 = 不自动重算）
     },
@@ -1122,7 +1142,7 @@
       // ---- 伤害模型：一律「基础攻击力 × 百分比」 ----
       // 全场只有 atk（基础攻击力）是绝对数值，其余攻击参数都是百分比。
       // 4200 攻击 ÷ 32000 生命 → 系数 × 0.131 = 对方基础生命的百分之几。
-      // 锤击 0.76 × 4200 = 3192 ≈ 对方 8.4% 生命（v3.4.3 苹果独立触发后重新配平）
+      // 锤击 0.76 × 4200 = 3192 ≈ 对方 8.4% 生命（v3.4.4 苹果独立触发后重新配平）
       dmgAtkRatio: 0.76,
 
       // ---- 破釜沉舟：生命 < 20% 触发，全局只有 3 次 ----
@@ -1213,15 +1233,15 @@
     // ---- 苹果（v3.2 中立搅局者 / F1 发车倒计时）----
     apple: {
       size: 96,              // 场上立绘长边
-      // v3.4.3：苹果独立触发——任一方血量跌破 8% 就自动倒计时，涨回去就取消
+      // v3.4.4：苹果独立触发——任一方血量跌破 8% 就自动倒计时，涨回去就取消
       trigger: {
         hpThreshold: 0.08    // 任意一方血量 ≤ 这个比例
       },
       lights: 5,             // 5 盏红灯
-      lightStep: 1.42,       // 每 1.42s 亮一盏 → 总倒计时 7.1s（v3.4.3 改成 8% 独立触发后重新配平）
+      lightStep: 1.42,       // 每 1.42s 亮一盏 → 总倒计时 7.1s（v3.4.4 改成 8% 独立触发后重新配平）
       carLen: 980,           // 赛车显示宽度（车头朝左，从右侧冲入；v3.3.2 放大到近满屏）
       carSpeed: 700,         // 冲线速度 px/s（v3.3.3：放慢到约 1.8s 穿越，镜头看得清）
-      stun: 2.4,             // v3.4.3：发车瞬间定住兔子多久（原来 4s，改独立触发后太伤兔子）
+      stun: 2.4,             // v3.4.4：发车瞬间定住兔子多久（原来 4s，改独立触发后太伤兔子）
       carMinY: 130           // 冲线时不贴边（车变高后相应抬高）
     },
 
@@ -1245,7 +1265,7 @@
   const rand = (a, b) => a + Math.random() * (b - a);
 
   // --------------------------------------------------------------------------
-  //  v3.4.3  对局随机流（只给"会影响胜负"的地方用）
+  //  v3.4.4  对局随机流（只给"会影响胜负"的地方用）
   //  开局前先拿同一个种子跑一遍无渲染预演，再把种子复位重开，两遍走的是同一条随机流。
   //  特效 / 雪花 / 抖动这些纯表现的东西继续用 Math.random，不占这条流，
   //  否则预演（不渲染）和正式跑（每帧渲染）会错位。
@@ -1614,7 +1634,7 @@
 
     onCast(n) {
       if (!this.on || PRECOMP) return;    // 预演不起冰岛 BGM
-      if (n >= 2) this.start();           // v3.4.3：第二次冰岛冲击放完就起 BGM
+      if (n >= 2) this.start();           // v3.4.4：第二次冰岛冲击放完就起 BGM
     },
 
     // 极端情况兜底：冲击发生在音效还没解锁之前（阶段记上了但没声），
@@ -1763,7 +1783,7 @@
 
   function sfxHit(big) {
     if (!SFX.ctx) return;
-    iceDing(big ? 0.52 : 0.30);      // v3.4.3 每攻击一下叮一下
+    iceDing(big ? 0.52 : 0.30);      // v3.4.4 每攻击一下叮一下
     const t = SFX.ctx.currentTime;
     tone('sine', big ? 150 : 190, 55, t, big ? 0.3 : 0.2, big ? 0.7 : 0.45);
     burst(t, 0.16, 'bandpass', 1500, 700, 0.8, big ? 0.5 : 0.32);
@@ -2117,7 +2137,7 @@
   }
 
   // ==========================================================================
-  //  ⑤.5  v3.4.3 预演（开局 / 中途改增益都能重算）
+  //  ⑤.5  v3.4.4 预演（开局 / 中途改增益都能重算）
   //  做法：把当前状态整份快照 → 用同一条随机流跑到分出胜负 → 再把快照写回去。
   //  快照里连随机数状态（gseedV）一起存，恢复后正式跑继续走同一条流，结果一致。
   //  纯表现用的 Math.random 不在流里，预演不渲染也不会错位。
@@ -2246,7 +2266,7 @@
     paintPred(predictNow());
   }
 
-  // v3.4.3：对局中每隔几秒从当前局面重算一次，数字跟着局面走
+  // v3.4.4：对局中每隔几秒从当前局面重算一次，数字跟着局面走
   let predTimer = 0;
   function startPredictLoop() {
     if (predTimer || !CFG.predict.everySec) return;
@@ -2387,7 +2407,7 @@
     return atkDmg(rabbit, CFG.rabbit.dmgAtkRatio);
   }
 
-  // v3.4.3 冰冰冰（单次）：原素材是"冰冰冰"三连，这里只取最后一下（自带尾音），
+  // v3.4.4 冰冰冰（单次）：原素材是"冰冰冰"三连，这里只取最后一下（自带尾音），
   // 大招放一下，每次命中再叮一下，见 sfxHit()
   function iceDing(vol) {
     if (!SFX.ctx || SFX.muted || PRECOMP) return;
@@ -2416,8 +2436,8 @@
 
     sfxIce();
     sfxFreeze();
-    iceDing(0.95);           // v3.4.3 冰岛砸下来那一下（只放一个冰）
-    // v3.4.3：第二次冰岛冲击放完就起 BGM（阶段再按血量往上推）
+    iceDing(0.95);           // v3.4.4 冰岛砸下来那一下（只放一个冰）
+    // v3.4.4：第二次冰岛冲击放完就起 BGM（阶段再按血量往上推）
     ICE.onCast(R.ultCount);
     shake(1.8);
 
@@ -2940,28 +2960,19 @@
   // ==========================================================================
   function appleTotal() { return CFG.apple.lights * CFG.apple.lightStep; }
 
-  // v3.4.3：五盏灯 → 一块倒计时牌（读秒到发车）
+  // v3.4.4：红灯改回五盏（倒计时进度改到标题下面那条）
   function paintLamps() {
     if (PRECOMP) return;
     const bar = document.getElementById('f1Board');
     if (!bar) return;
-    const num = document.getElementById('f1Num');
-    const mark = document.getElementById('f1Mark');
-    if (APL.phase === 'go') {
-      if (num) num.textContent = 'GO';
-      if (mark) mark.textContent = '赛车已发车';
-      bar.classList.add('go');
-      return;
-    }
-    bar.classList.remove('go');
-    const left = Math.max(0, appleTotal() - APL.t);
-    if (num) num.textContent = left.toFixed(1);
-    if (mark) mark.textContent = '秒后发车';
+    const lamps = bar.querySelectorAll('.f1-lamps i');
+    for (let i = 0; i < lamps.length; i++) lamps[i].classList.toggle('on', i < APL.lit);
+    bar.classList.toggle('go', APL.phase === 'go');
   }
 
   // 距离「能触发」还有多远：大招没用完就报剩余次数，用完了就按最近承伤估时间
   function appleEta() {
-    if (over) return { lbl: '', txt: '—', unit: '' };
+    if (over) return { lbl: '', txt: '—', unit: '', eta: 99 };
     const T = CFG.apple.trigger;
     const rateOf = (f) => {
       let d = 0;
@@ -2969,11 +2980,11 @@
       return d / 8;
     };
     const leftOf = (f) => (f.hp - f.maxHp * T.hpThreshold) / Math.max(20, rateOf(f));
-    if (rabbit.hp > 0 && rabbit.hp <= rabbit.maxHp * T.hpThreshold) return { lbl: '条件已满足', txt: '待发车', unit: '' };
-    if (slime.hp > 0 && slime.hp <= slime.maxHp * T.hpThreshold) return { lbl: '条件已满足', txt: '待发车', unit: '' };
+    if (rabbit.hp > 0 && rabbit.hp <= rabbit.maxHp * T.hpThreshold) return { lbl: '条件已满足', txt: '待发车', unit: '', eta: 0 };
+    if (slime.hp > 0 && slime.hp <= slime.maxHp * T.hpThreshold) return { lbl: '条件已满足', txt: '待发车', unit: '', eta: 0 };
     const left = Math.min(leftOf(rabbit), leftOf(slime));
-    if (!isFinite(left) || left > 99) return { lbl: '预计发车', txt: '99+', unit: 's' };
-    return { lbl: '预计发车', txt: Math.max(0, left).toFixed(1), unit: 's' };
+    if (!isFinite(left) || left > 99) return { lbl: '预计发车', txt: '99+', unit: 's', eta: 99 };
+    return { lbl: '预计发车', txt: Math.max(0, left).toFixed(1), unit: 's', eta: Math.max(0, left) };
   }
 
   function paintStrip() {
@@ -2996,6 +3007,19 @@
       mini.textContent = APL.phase === 'go'
         ? 'GO'
         : (counting ? Math.max(0, appleTotal() - APL.t).toFixed(1) + 's' : '—');
+    }
+
+    // v3.4.4 进度条：倒计时中 = 已过比例；还没触发 = 按预计发车时间倒推（20s 满格）；发车/结束 = 满
+    const fill = document.getElementById('f1Bar');
+    if (fill) {
+      let p;
+      if (APL.phase === 'count') p = clamp(APL.t / appleTotal(), 0, 1);
+      else if (APL.phase === 'go') p = 1;
+      else if (APL.phase === 'done' || over) p = 1;
+      else p = clamp(1 - appleEta().eta / 40, 0, 1);   // 40s 满格：越接近 8% 越满
+      fill.style.width = (p * 100).toFixed(1) + '%';
+      fill.classList.toggle('go', APL.phase === 'go');
+      fill.classList.toggle('done', APL.phase === 'done' || !!over);
     }
 
     if (counting) {
@@ -3031,7 +3055,7 @@
     else BGM.cue('a', 1);
   }
 
-  // v3.4.3：倒计时途中血量涨回 8% 以上 → 收车，回到 idle 等下次
+  // v3.4.4：倒计时途中血量涨回 8% 以上 → 收车，回到 idle 等下次
   function cancelApple() {
     if (APL.phase !== 'count') return;
     APL.phase = 'idle'; APL.t = 0; APL.lit = 0; APL.pre = false;
@@ -3106,7 +3130,7 @@
     const tickUI = APL.uiAcc >= 0.1;
     if (tickUI) APL.uiAcc = 0;
 
-    // v3.4.3：任意一方 ≤8% 就开赛，回血涨回去就收车，等下次再跌破
+    // v3.4.4：任意一方 ≤8% 就开赛，回血涨回去就收车，等下次再跌破
     const T = CFG.apple.trigger;
     const below = (f) => f.hp > 0 && f.hp <= f.maxHp * T.hpThreshold;
     const low = below(rabbit) || below(slime);
@@ -3123,11 +3147,11 @@
       const lit = Math.min(CFG.apple.lights, Math.floor(APL.t / CFG.apple.lightStep) + 1);
       if (lit !== APL.lit) {
         APL.lit = lit;
-        sfxLight(lit);                     // 每过一段滴一声，灯没了但节拍还在
+        paintLamps();
+        sfxLight(lit);
         if (lit === 3) BGM.cue('b');       // 过半切第二段（脉冲推进）
       }
-      paintLamps();                        // v3.4.3：每帧刷读秒
-      paintStrip();
+      paintStrip();                        // v3.4.4：每帧刷进度条
       if (APL.t >= appleTotal()) goApple();
     } else if (APL.phase === 'go') {
       APL.t += dt;
@@ -4004,7 +4028,7 @@
       }
     }
 
-    // 巨锤普攻（v3.4.3：苹果不再占兔子这张卡，苹果的状态留在标题下面那条）
+    // 巨锤普攻（v3.4.4：苹果不再占兔子这张卡，苹果的状态留在标题下面那条）
     const HMk = CFG.rabbit.hammer;
     if (R.on) {
       setSkill('skHammer', 'active', '挥击中', Math.max(0, HMk.dur - R.t).toFixed(1) + 's',
@@ -4280,7 +4304,7 @@
     return path.split('.').reduce(function (o, k) { return o[k]; }, root);
   }
 
-  // ---- v3.4.3 策划面板口令 ----
+  // ---- v3.4.4 策划面板口令 ----
   // 按上一局赢家定：兔子 → 少爷 / 史莱姆 → 折原酱 / 苹果 → F1
   // 还没打过一局时按兔子算。界面上只有输入框，不给任何提示。
   const PANEL_PW = { rabbit: '少爷', slime: '折原酱', apple: 'F1' };
@@ -4400,10 +4424,10 @@
     biliEl('biliConfirm').addEventListener('click', function () {
       if (bili.target) {
         lastBiliSide = bili.target.side;      // 记住这次调的是谁
-        // v3.4.3：数值没动就别再 applyBuff 一次——原来点一下确认等于白送一管满护盾
+        // v3.4.4：数值没动就别再 applyBuff 一次——原来点一下确认等于白送一管满护盾
         if (duckUI.hp !== buff.hp || duckUI.atk !== buff.atk) {
           applyBuff(bili.target, duckUI.hp, duckUI.atk);
-          repredict();          // v3.4.3：数值变了就按当前局面重算左上角那个数字
+          repredict();          // v3.4.4：数值变了就按当前局面重算左上角那个数字
         }
       }
       closeBili();
@@ -4427,7 +4451,7 @@
       if (e.target === biliEl('biliMask')) closeBili();
     });
 
-    // 策划面板：v3.4.3 起先过一道口令（按上一局赢家定）
+    // 策划面板：v3.4.4 起先过一道口令（按上一局赢家定）
     biliEl('btnDesigner').addEventListener('click', function () { openPwGate(); });
     biliEl('pwOk').addEventListener('click', function () { submitPw(); });
     biliEl('pwNo').addEventListener('click', function () { closePwGate(); });
