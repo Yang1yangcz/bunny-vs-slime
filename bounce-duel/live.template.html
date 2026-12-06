@@ -3,10 +3,10 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>兔子 vs 史莱姆 vs 摇摆鸭 vs 苹果 · 实时演算 v3.4.7</title>
+<title>兔子 vs 史莱姆 vs 摇摆鸭 vs 苹果 · 实时演算 v3.4.8</title>
 <!--
   ============================================================================
-  兔子 vs 史莱姆 vs 摇摆鸭 vs 苹果 · 实时演算 v3.4.7
+  兔子 vs 史莱姆 vs 摇摆鸭 vs 苹果 · 实时演算 v3.4.8
   ----------------------------------------------------------------------------
   单文件，双击即可运行；所有图片以 base64 内联。
 
@@ -116,13 +116,14 @@
     - sfxDuck 隔一次响一次（撞鸭子一秒能撞 5 次，原来是一片「啾啾啾」）
     - 节流基准用游戏时钟 clock，reset() 里一并归零（否则新局会整局静音）
 
-  【v3.4.7 中文口令】
-    密码都是中文（少爷 / 折原酱 / F1），输入法必须能用：
-    - pwInput 加了 compositionstart/end，keydown 里 e.isComposing / keyCode 229 / 组合态直接 return。
-      原来组合期间按回车（选词上屏）会被当成提交 → 判定失败 → 清空输入框，等于打一次废一次。
-    - submitPw() 里再挡一次组合态。
-    - 右侧加了「显示 / 隐藏」开关（中文遮成圆点看不出打没打对）；
-      注意别用 class .on —— 全局有 button.on{background:var(--ink)}，会把按钮糊成深蓝块。
+  【v3.4.8 中文口令】
+    密码都是中文（少爷 / 折原酱 / F1），输入法必须能用。两条独立的坑：
+    1) input 必须是 type="text"。type="password" 会让不少输入法（搜狗 / 微软拼音）
+       强制锁成英文，按 Shift 都切不过来。遮蔽交给 CSS 的 -webkit-text-security: disc，
+       只在渲染层画圆点，不碰 IME。显示/隐藏开关就是切 .masked class。
+    2) keydown 里 e.isComposing / keyCode 229 / 组合态必须直接 return。
+       输入法选词也按回车，原样提交会拿拼音去比对 → 失败 → 清空输入框。
+    - 按钮别用 class .on —— 全局有 button.on{background:var(--ink)}，会糊成深蓝块。
     - 字距 .16em → .06em（原来那个值是给英文占位留的）。
 
   【v3.4.4 预演号】
@@ -921,6 +922,11 @@
     padding:16px;box-shadow:0 18px 44px rgba(0,0,0,.28);
   }
   .pw-field{position:relative}
+  /* v3.4.8：把明文渲染成圆点（只在视觉层，不影响输入法） */
+  .pw-box input.masked{
+    -webkit-text-security: disc;
+    text-security: disc;
+  }
   .pw-box input{
     width:100%;height:38px;border:2px solid var(--ink);border-radius:8px;outline:none;
     /* v3.4.7：口令是中文，字距别拉太开（原来 .16em 是给英文占位用的） */
@@ -984,7 +990,7 @@
           <div class="dt"><b id="duckName">摇摆鸭 · 中立</b><span id="duckState">撞击 0 / 20</span></div>
           <div class="dp"><i id="duckProg"></i></div>
         </div>
-        <div class="ver-chip">v3.4.7</div>
+        <div class="ver-chip">v3.4.8</div>
         <div class="banner" id="banner"></div>
         <div class="overlay" id="overlay">
           <div class="ko" id="koText">K.O.</div>
@@ -1106,7 +1112,10 @@
 <div class="pw-mask" id="pwMask">
   <div class="pw-box" id="pwBox">
     <div class="pw-field">
-      <input id="pwInput" type="password" autocomplete="off" maxlength="16" spellcheck="false">
+      <!-- v3.4.8：必须用 type=text。password 类型下不少输入法（搜狗 / 微软拼音）
+           会被强制锁成英文，按 Shift 也切不过来；靠 CSS 的 -webkit-text-security 遮成圆点 -->
+      <input id="pwInput" type="text" autocomplete="off" autocorrect="off"
+             autocapitalize="off" maxlength="16" spellcheck="false" class="masked">
       <button class="pw-eye" id="pwEye" type="button">显示</button>
     </div>
     <div class="pw-row">
@@ -4376,8 +4385,8 @@
     if (!m || !box || !inp) return;
     box.classList.remove('bad');
     inp.value = '';
-    // 每次打开都回到遮住状态
-    inp.type = 'password';
+    // 每次打开都回到遮住状态（type 始终是 text，只切 class）
+    inp.classList.add('masked');
     const eye = document.getElementById('pwEye');
     if (eye) { eye.textContent = '显示'; eye.classList.remove('shown'); }
     m.classList.add('show');
@@ -4522,8 +4531,8 @@
     biliEl('btnDesigner').addEventListener('click', function () { openPwGate(); });
     biliEl('pwEye').addEventListener('click', function () {
       const inp = biliEl('pwInput');
-      const show = inp.type === 'password';
-      inp.type = show ? 'text' : 'password';
+      const show = inp.classList.contains('masked');   // 当前是遮住的 → 点一下要看明文
+      inp.classList.toggle('masked', !show);
       this.textContent = show ? '隐藏' : '显示';
       this.classList.toggle('shown', show);
       inp.focus();

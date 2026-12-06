@@ -3,6 +3,7 @@
 import os
 import sys
 import time
+import json
 
 SKILL = r'C:\Users\yang1yang\.workbuddy\skills\bounce-duel-video'
 sys.path.insert(0, os.path.join(SKILL, 'scripts'))
@@ -91,21 +92,39 @@ try:
     chk('错口令被清空并标红', (not opened()) and val() == '' and bad(),
         'open=%s val=%r bad=%s' % (opened(), val(), bad()))
 
-    print('\n[5] 显示开关')
+    print('\n[5] 显示开关（type 恒为 text，只切 .masked）')
     d.eval("document.getElementById('pwMask').classList.add('show')")
     time.sleep(0.2)
     d.eval("document.getElementById('pwInput').value='折原酱'")
-    t0 = d.eval("document.getElementById('pwInput').type")
+
+    probe = """(function(){
+      var i = document.getElementById('pwInput');
+      var cs = getComputedStyle(i);
+      var e = document.getElementById('pwEye');
+      return JSON.stringify({
+        type: i.type,
+        masked: i.classList.contains('masked'),
+        sec: cs.webkitTextSecurity || cs.textSecurity || '',
+        btn: e ? e.textContent : '',
+        supported: !!(window.CSS && CSS.supports && CSS.supports('-webkit-text-security', 'disc'))
+      });
+    })()"""
+
+    st0 = json.loads(d.eval(probe))
+    chk('输入框 type=text（IME 才不会被锁英文）', st0['type'] == 'text', st0['type'])
+    chk('默认遮住（text-security: disc）', st0['masked'] and st0['sec'] == 'disc', str(st0))
+    chk('浏览器支持 text-security', st0['supported'], str(st0['supported']))
+
     d.eval("document.getElementById('pwEye').click()")
     time.sleep(0.15)
-    t1 = d.eval("document.getElementById('pwInput').type")
-    txt1 = d.eval("document.getElementById('pwEye').textContent")
+    st1 = json.loads(d.eval(probe))
+    chk('点一下变明文', (not st1['masked']) and st1['sec'] != 'disc', str(st1))
+    chk('按钮文字变「隐藏」', st1['btn'] == '隐藏', st1['btn'])
+
     d.eval("document.getElementById('pwEye').click()")
     time.sleep(0.15)
-    t2 = d.eval("document.getElementById('pwInput').type")
-    chk('默认遮住', t0 == 'password', t0)
-    chk('点一下变明文', t1 == 'text', '%s / 按钮=%s' % (t1, txt1))
-    chk('再点回圆点', t2 == 'password', t2)
+    st2 = json.loads(d.eval(probe))
+    chk('再点回圆点', st2['masked'] and st2['sec'] == 'disc', str(st2))
 
     d.eval("document.getElementById('pwEye').click()")
     time.sleep(0.1)
@@ -113,7 +132,8 @@ try:
     time.sleep(0.2)
     d.eval("document.getElementById('btnDesigner').click()")
     time.sleep(0.35)
-    chk('重新打开回到遮住', d.eval("document.getElementById('pwInput').type") == 'password')
+    st3 = json.loads(d.eval(probe))
+    chk('重新打开回到遮住', st3['masked'] and st3['sec'] == 'disc', str(st3))
 
     print('\n[6] 运行期报错')
     chk('无未捕获异常', d.eval('JSON.stringify(window.__errs)') == '[]', d.eval('JSON.stringify(window.__errs)'))
