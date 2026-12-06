@@ -65,9 +65,8 @@ try:
         drv.eval('__sim.advance(0.4, true)')
         lamps = drv.eval("document.querySelectorAll('#f1Board .f1-lamps i.on').length")
         bar = drv.eval("document.getElementById('f1Bar').style.width")
-        mini = drv.eval("document.getElementById('f1Mini').textContent")
         board = drv.eval("document.getElementById('f1Board').classList.contains('show')")
-        print('倒计时: 亮灯 %s 盏 | 进度条 %s | 状态条 %s | 灯板显示=%s' % (lamps, bar, mini, board))
+        print('倒计时: 亮灯 %s 盏 | 进度条 %s | 灯板显示=%s' % (lamps, bar, board))
         s = drv.send('Page.captureScreenshot', {'format': 'png'})
         import base64
         open(os.path.join(BASE, 'shots', 'v43_cd.png'), 'wb').write(base64.b64decode(s['data']))

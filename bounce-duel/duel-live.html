@@ -3,10 +3,10 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>兔子 vs 史莱姆 vs 摇摆鸭 vs 苹果 · 实时演算 v3.4.4</title>
+<title>兔子 vs 史莱姆 vs 摇摆鸭 vs 苹果 · 实时演算 v3.4.5</title>
 <!--
   ============================================================================
-  兔子 vs 史莱姆 vs 摇摆鸭 vs 苹果 · 实时演算 v3.4.4
+  兔子 vs 史莱姆 vs 摇摆鸭 vs 苹果 · 实时演算 v3.4.5
   ----------------------------------------------------------------------------
   单文件，双击即可运行；所有图片以 base64 内联。
 
@@ -66,7 +66,7 @@
     apple.carSpeed / carLen     赛车冲线速度 / 显示宽度（近满屏，从右侧冲入）
     apple.stun                  发车瞬间定住兔子多久（2.4s）
     苹果已经不是兔子的二技能了：兔子技能卡回到巨锤普攻，苹果状态只在标题下面那条。
-    v3.4.4：arena 里那块牌子不再是五盏灯，直接写「X.X 秒后发车」读秒；标题条右侧也挂一个小的。
+    v3.4.4：牌子恢复五盏红灯并上移到 44%；标题条里加发车进度条（v3.4.5 删掉右侧那个多余的小读秒框）。
 
   【v3.3 鸭之祝福 = 护盾】
     duck.buff.hpDefault / atkDefault   护盾量 / 攻击加成（0.18 / 0.14）
@@ -502,13 +502,6 @@
   }
   .apple-chip .ac-bar i.go{background:linear-gradient(90deg,#5ce08d,#1f9d55)}
   .apple-chip .ac-bar i.done{background:#9fb4c2}
-  .ac-cd{
-    flex:none;min-width:44px;text-align:center;padding:4px 7px;border-radius:8px;
-    font-family:"SF Mono",Consolas,ui-monospace,monospace;font-size:13px;font-weight:900;
-    color:#c23a2f;background:rgba(255,59,50,.09);border:1.5px solid rgba(194,58,47,.35);
-    font-variant-numeric:tabular-nums;
-  }
-  .ac-cd.go{color:#1f9d55;background:rgba(67,209,122,.12);border-color:rgba(31,157,85,.4)}
   body.ice-mode .apple-chip .ac-cond{color:#8fb6c9}
 
   /* v3.4.4：灯板挪回上方（原来在 57%，挡住交手） */
@@ -937,7 +930,6 @@
       <span class="ac-cond" id="f1Cond">任意一方 ≤8% 血</span>
       <div class="ac-bar"><i id="f1Bar"></i></div>
     </div>
-    <div class="ac-cd" id="f1Mini">--</div>
   </div>
 
   <div class="board">
@@ -959,7 +951,7 @@
           <div class="dt"><b id="duckName">摇摆鸭 · 中立</b><span id="duckState">撞击 0 / 20</span></div>
           <div class="dp"><i id="duckProg"></i></div>
         </div>
-        <div class="ver-chip">v3.4.4</div>
+        <div class="ver-chip">v3.4.5</div>
         <div class="banner" id="banner"></div>
         <div class="overlay" id="overlay">
           <div class="ko" id="koText">K.O.</div>
@@ -3001,14 +2993,6 @@
 
     const name = document.getElementById('f1Name');
     const cond = document.getElementById('f1Cond');
-    const mini = document.getElementById('f1Mini');
-    if (mini) {
-      mini.classList.toggle('go', APL.phase === 'go');
-      mini.textContent = APL.phase === 'go'
-        ? 'GO'
-        : (counting ? Math.max(0, appleTotal() - APL.t).toFixed(1) + 's' : '—');
-    }
-
     // v3.4.4 进度条：倒计时中 = 已过比例；还没触发 = 按预计发车时间倒推（20s 满格）；发车/结束 = 满
     const fill = document.getElementById('f1Bar');
     if (fill) {
