@@ -27,10 +27,11 @@ AUDIO = {
     '__AUD_C__': 'audio/f1-c.mp3',   # 冲线主段
     # v3.4 冰岛 BGM（Cafuné · 73 BPM 四块，由 _build_ice_music.py 生成）
     '__AUD_HIT__': 'audio/ice-one.mp3',  # 冰冰冰·单次（从三连里切出来的最后一下）
-    '__AUD_I1__': 'audio/ice-1.mp3',     # 第一块 12 小节 纯伴奏
-    '__AUD_I2__': 'audio/ice-2.mp3',     # 第二块  2 小节 +人声 0.10（循环）
-    '__AUD_I3__': 'audio/ice-3.mp3',     # 第三块 12 小节 +人声 0.34
-    '__AUD_I4__': 'audio/ice-4.mp3',     # 第四块 12 小节 +人声 0.34（循环）
+    '__AUD_I1__': 'audio/ice-1.mp3',     # 第 1 段  纯伴奏
+    '__AUD_I2__': 'audio/ice-2.mp3',     # 第 2 段 +人声 0.12（循环）
+    '__AUD_I3__': 'audio/ice-3.mp3',     # 第 3 段 +人声 0.22
+    '__AUD_I4__': 'audio/ice-4.mp3',     # 第 4 段 +人声 0.28（循环）
+    '__AUD_I5__': 'audio/ice-5.mp3',     # 第 5 段 +人声 0.30（长段 64s）
 }
 
 src = io.open(TPL, encoding='utf-8').read()
