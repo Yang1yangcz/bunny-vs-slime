@@ -3,10 +3,10 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>兔子 vs 史莱姆 vs 摇摆鸭 vs 苹果 · 实时演算 v3.4.5</title>
+<title>兔子 vs 史莱姆 vs 摇摆鸭 vs 苹果 · 实时演算 v3.4.6</title>
 <!--
   ============================================================================
-  兔子 vs 史莱姆 vs 摇摆鸭 vs 苹果 · 实时演算 v3.4.5
+  兔子 vs 史莱姆 vs 摇摆鸭 vs 苹果 · 实时演算 v3.4.6
   ----------------------------------------------------------------------------
   单文件，双击即可运行；所有图片以 base64 内联。
 
@@ -105,6 +105,16 @@
     3 秒一循环，强弱切换用 0.5s 交叉淡入淡出，谁都不掐死谁。
     音乐一响，兔子按 73 BPM 上下弹动（纯绘制偏移，碰撞半径和受击判定完全不变）。
 
+
+  【v3.4.6 音效 / 层级】
+    弹窗层级（低→高）：dock 70 < designer 210 < bili-mask 220 < pw-mask 240
+    - 增益弹窗必须能压在策划面板上（以前 200 < 210，被面板盖住点不到）
+    - 密码框以前 90，比两个弹窗都低，会被遮住
+    音效收敛：
+    - sfxHit 命中 0.1s 合一；冰岛 6 段只有第 1 段带「叮」；护盾吸收不叮
+    - iceDing 0.12s 合一，音量 0.52/0.30 → 0.36/0.20
+    - sfxDuck 隔一次响一次（撞鸭子一秒能撞 5 次，原来是一片「啾啾啾」）
+    - 节流基准用游戏时钟 clock，reset() 里一并归零（否则新局会整局静音）
 
   【v3.4.4 预演号】
     左上角那个数字（1 兔子 / 2 史莱姆 / 3 苹果 …）：
@@ -590,7 +600,7 @@
 
   /* ---------- 增益弹窗：1:1 复刻 B 站登录框（v3.1） ---------- */
   .bili-mask{
-    position:fixed;inset:0;z-index:200;
+    position:fixed;inset:0;z-index:220;   /* v3.4.6：抬到策划面板(210)之上，增益弹窗必须能点 */
     display:flex;align-items:center;justify-content:center;
     background:rgba(0,0,0,.55);
     font-family:"PingFang SC","HarmonyOS Sans SC","Microsoft YaHei",ui-sans-serif,sans-serif;
@@ -893,7 +903,7 @@
 
   /* ---------- v3.4.4 策划面板密码框 ---------- */
   .pw-mask{
-    position:fixed;inset:0;z-index:90;display:none;
+    position:fixed;inset:0;z-index:240;display:none;   /* v3.4.6：90 太低，会被 200/210 的弹窗盖住 */
     align-items:center;justify-content:center;background:rgba(6,20,32,.42);
   }
   .pw-mask.show{display:flex}
@@ -951,7 +961,7 @@
           <div class="dt"><b id="duckName">摇摆鸭 · 中立</b><span id="duckState">撞击 0 / 20</span></div>
           <div class="dp"><i id="duckProg"></i></div>
         </div>
-        <div class="ver-chip">v3.4.5</div>
+        <div class="ver-chip">v3.4.6</div>
         <div class="banner" id="banner"></div>
         <div class="overlay" id="overlay">
           <div class="ko" id="koText">K.O.</div>
@@ -1640,6 +1650,7 @@
     },
 
     finish(fast) {
+      if (PRECOMP) return;          // v3.4.6：预演 K.O. 别动正在播的 BGM
       this.stage = 0;
       this.setPump(false);
       if (this.chainTimer) { clearTimeout(this.chainTimer); this.chainTimer = 0; }
@@ -1747,6 +1758,7 @@
   }
 
   function tone(type, f0, f1, t0, dur, vol) {
+    if (!SFX.ctx || PRECOMP) return;    // 预演每 4 秒跑一遍，别createOscillator几百次
     const c = SFX.ctx;
     const o = c.createOscillator(), g = c.createGain();
     o.type = type;
@@ -1760,6 +1772,7 @@
   }
 
   function burst(t0, dur, type, f0, f1, q, vol) {
+    if (!SFX.ctx || PRECOMP) return;    // 同上：noise() 每次都要新填一整个 buffer
     const c = SFX.ctx;
     const s = c.createBufferSource(); s.buffer = noise(dur);
     const bp = c.createBiquadFilter(); bp.type = type; bp.Q.value = q || 1;
@@ -1773,13 +1786,18 @@
     s.start(t0); s.stop(t0 + dur + 0.02);
   }
 
-  function sfxHit(big) {
-    if (!SFX.ctx) return;
-    iceDing(big ? 0.52 : 0.30);      // v3.4.4 每攻击一下叮一下
+  let lastHitSfx = -9;
+  // soft = 只播合成音、不叮（护盾吸收、冰岛第 2~6 段用）
+  function sfxHit(big, soft) {
+    if (!SFX.ctx || PRECOMP) return;
     const t = SFX.ctx.currentTime;
-    tone('sine', big ? 150 : 190, 55, t, big ? 0.3 : 0.2, big ? 0.7 : 0.45);
-    burst(t, 0.16, 'bandpass', 1500, 700, 0.8, big ? 0.5 : 0.32);
-    tone('triangle', 2200, 900, t, 0.06, 0.1);
+    // v3.4.6：0.1s 内的连续命中合并成一次，避免同帧多段叠成一片
+    if (clock - lastHitSfx < 0.1) return;
+    lastHitSfx = clock;
+    if (!soft) iceDing(big ? 0.36 : 0.20);   // v3.4.6 音量 0.52/0.30 → 0.36/0.20，整体收敛
+    tone('sine', big ? 150 : 190, 55, t, big ? 0.3 : 0.2, big ? 0.62 : 0.4);
+    burst(t, 0.16, 'bandpass', 1500, 700, 0.8, big ? 0.44 : 0.28);
+    tone('triangle', 2200, 900, t, 0.06, 0.09);
   }
 
   function sfxSpit() {
@@ -1865,18 +1883,23 @@
   }
 
   // 摇摆鸭：橡皮鸭「嘎」一声
+  let duckSfxN = 0;
   function sfxDuck(kind) {
-    if (!SFX.ctx) return;
+    if (!SFX.ctx || PRECOMP) return;
     const t = SFX.ctx.currentTime;
     if (kind === 'ice') {
-      tone('triangle', 1400, 760, t, 0.16, 0.07);
-      tone('sine', 2100, 1300, t + 0.02, 0.2, 0.045);
-      burst(t, 0.22, 'highpass', 3800, 7000, 0.8, 0.05);
+      tone('triangle', 1400, 760, t, 0.16, 0.06);
+      tone('sine', 2100, 1300, t + 0.02, 0.2, 0.04);
+      burst(t, 0.22, 'highpass', 3800, 7000, 0.8, 0.045);
       return;
     }
+    // v3.4.6：撞鸭子一秒能撞 5 次，光靠时间节流挡不住（撞一次间隔 0.34s 就放行一声），
+    // 改成「隔一次响一次」：连撞时听起来是稳定的「啾·啾」，不再是密集的「啾啾啾啾」
+    duckSfxN++;
+    if (duckSfxN % 2) return;
     const base = kind === 'hammer' ? 560 : kind === 'blob' ? 880 : 720;
-    tone('square', base, base * 1.9, t, 0.07, 0.05);
-    tone('sine', base * 1.5, base * 1.05, t + 0.02, 0.13, 0.07);
+    tone('square', base, base * 1.9, t, 0.07, 0.04);
+    tone('sine', base * 1.5, base * 1.05, t + 0.02, 0.13, 0.055);
   }
 
   // 加入阵营：上行五声音阶
@@ -2060,6 +2083,9 @@
     gen += 1;
     clock = 0; over = null; blobs = []; pending = [];
     fx.nums.length = 0; fx.rings.length = 0; fx.sparks.length = 0; fx.shards.length = 0;
+    // v3.4.6：音效节流是按 clock 算的，clock 归零这些计时器也要跟着归零，
+    // 否则上一局留下的 79.9 会让新局的 0 - 79.9 恒小于间隔 → 整局都没命中音
+    lastHitSfx = -9; lastDingAt = -9; duckSfxN = 0;
 
     for (const f of fighters) {
       // 每次重开都重新读一次 CFG，改完参数点「重新开局」即可生效
@@ -2154,6 +2180,10 @@
            moral: shallow(S.moral), history: shallow(S.history) },
       APL: shallow(APL),
       biliCount: biliCount, lastBiliSide: lastBiliSide, bannerT: bannerT, shakeAmp: shakeAmp,
+      biliOpen: bili.open,
+      // v3.4.6：预演打到 K.O. 会把 lastWinner 改成预演结果，不带上的话
+      // 策划面板口令会跟着预演乱变（输了却要「少爷」）
+      lastWinner: lastWinner,
       // 球：保留原对象引用，恢复时按索引写回，pending 里的闭包才不会指错对象
       blobs: blobs.map(function (b) { return { ref: b, data: shallow(b) }; }),
       pending: pending.slice(),
@@ -2175,8 +2205,8 @@
 
   function restoreState(s) {
     clock = s.clock; over = s.over; overT = s.overT; mvpOn = s.mvpOn; gen = s.gen; gseedV = s.rng;
-    biliCount = s.biliCount; lastBiliSide = s.lastBiliSide;
-    bannerT = s.bannerT; shakeAmp = s.shakeAmp;
+    biliCount = s.biliCount; lastBiliSide = s.lastBiliSide; bili.open = s.biliOpen;
+    bannerT = s.bannerT; shakeAmp = s.shakeAmp; lastWinner = s.lastWinner;
     putObj(rabbit, s.rabbit); rabbit.dmgLog = s.rabbit.dmgLog.slice();
     putObj(slime, s.slime); slime.dmgLog = s.slime.dmgLog.slice();
     putObj(duck, s.duck);          // cd 在 s.duck.cd 里一起写回
@@ -2213,8 +2243,13 @@
       const el = document.getElementById(id);
       if (el) el.classList.remove('show', 'count');
     }
-    showBanner('');
-    bannerT = 0;
+    // v3.4.6：横幅不能无条件收掉。预演前如果正在显示「摇摆鸭加入兔子」，
+    // 恢复 bannerT 后要让它接着显示，否则每 4 秒闪一次
+    const bn = document.getElementById('banner');
+    if (bn) {
+      if (bannerT > 0) bn.classList.add('show');
+      else bn.classList.remove('show');
+    }
   }
 
   // 从当前状态往后跑完这一局，返回赢家；跑完把状态原样写回
@@ -2246,10 +2281,10 @@
   const WIN_CODE = { rabbit: '1', slime: '2', apple: '3' };
 
   function paintPred(w) {
-    if (!w) return;
+    // w 为空 = 180s 上限内没分出胜负（极少见），显示 ? 而不是留着上一局的旧数字
     PREDICT = WIN_CODE[w] || '';
     const el = document.getElementById('predNum');
-    if (el) el.textContent = PREDICT;
+    if (el) el.textContent = PREDICT || '?';
   }
 
   // 中途改了增益数值：从当前状态重算一次，左上角数字跟着变
@@ -2264,7 +2299,10 @@
     if (predTimer || !CFG.predict.everySec) return;
     predTimer = setInterval(function () {
       if (paused || over || bili.open) return;
-      repredict();
+      const d = document.getElementById('designer');
+      if (d && d.classList.contains('show')) return;   // 策划面板开着就别在背后重算
+      if (document.getElementById('pwMask').classList.contains('show')) return;
+      try { repredict(); } catch (e) { /* 预演挂了也不能让定时器停摆 */ }
     }, CFG.predict.everySec * 1000);
   }
 
@@ -2338,7 +2376,7 @@
     }
     if (amount <= 0) {
       target.flash = 0.14; target.shake = 0.18; target.squash = 0.12;
-      sfxHit(false);
+      sfxHit(false, true);           // 全被护盾吃掉：只留一声轻的，不叮
       return 0;
     }
 
@@ -2356,19 +2394,23 @@
     fx.rings.push({ x: target.x, y: target.y, t: 0, dur: 0.32, r0: 4, r1: 48, color: '#ffffff', w: 2.4 });
 
     target.flash = 0.2; target.shake = 0.3; target.squash = 0.24;
-    sfxHit(big);
+    sfxHit(big, opt.soft);
 
     if (target.hp <= 0) {
       over = target === rabbit ? 'slime' : 'rabbit';
       lastWinner = over;
       overT = 0; mvpOn = false;
-      ICE.finish();          // v3.4：冰岛 BGM 1.6s 淡出收尾
-      abortApple();
-      closeBili(true);
-      sfxKO();
-      shake(3.2);
-      showKO();
-      say((target === rabbit ? '兔子' : '史莱姆') + '被击倒，K O！', true);
+      // v3.4.6：预演每 4 秒就会跑出一个 K.O.，下面这些副作用一件都不能做——
+      // closeBili 会顺手把正在看的策划面板关掉、ICE.finish/abortApple 会掐掉正在播的 BGM
+      if (!PRECOMP) {
+        ICE.finish();        // v3.4：冰岛 BGM 1.6s 淡出收尾
+        abortApple();
+        closeBili(true);
+        sfxKO();
+        shake(3.2);
+        showKO();
+        say((target === rabbit ? '兔子' : '史莱姆') + '被击倒，K O！', true);
+      }
     }
     return real;
   }
@@ -2401,11 +2443,17 @@
 
   // v3.4.4 冰冰冰（单次）：原素材是"冰冰冰"三连，这里只取最后一下（自带尾音），
   // 大招放一下，每次命中再叮一下，见 sfxHit()
+  let lastDingAt = -9;
   function iceDing(vol) {
     if (!SFX.ctx || SFX.muted || PRECOMP) return;
     const b = BGM.buf && BGM.buf.hit;
     if (!b) return;
     const c = SFX.ctx;
+    // v3.4.6：0.12s 内只响一次。冰岛 6 段、连击多段命中都挤在几十毫秒里，
+    // 不挡的话会串成一长条「叮叮叮叮」，听着像音效翻倍
+    // 用游戏时钟而不是音频时钟：暂停/批量模拟时也对得上
+    if (clock - lastDingAt < 0.12) return;
+    lastDingAt = clock;
     const s = c.createBufferSource();
     s.buffer = b;
     const g = c.createGain();
@@ -2476,7 +2524,8 @@
           at: clock + 0.55 + i * U.tickGap, gen,
           fn: () => {
             if (over) return;
-            const dealt = damage(slime, per, { source: rabbit, color: '#8fd8ff' });
+            // v3.4.6：只有第 1 段带「叮」，后面几段用 soft，不然 6 连叮太吵
+            const dealt = damage(slime, per, { source: rabbit, color: '#8fd8ff', soft: i > 0 });
             if (dealt > 0) {
               fx.rings.push({
                 x: slime.x, y: slime.y, t: 0, dur: 0.32,
@@ -3051,6 +3100,7 @@
   }
 
   function abortApple() {
+    if (PRECOMP) return;              // v3.4.6：预演 K.O. 别停 F1 音乐、别动车灯板
     if (APL.pre) BGM.stop();          // 预判阶段铺过前奏：先收掉
     if (APL.phase === 'idle' || APL.phase === 'done') return;
     APL.phase = 'done'; APL.lit = 0; APL.carX = 0;
@@ -4647,6 +4697,10 @@
     now: predictNow,
     seed: function (n) { gseed(n); reset(); PREDICT = ''; },
     num: function () { return PREDICT; },
+    // 口令依赖的上局赢家 / 横幅剩余时间（都容易被预演污染，留个口子自检）
+    lw: function () { return lastWinner; },
+    setBanner: function (txt, dur) { showBanner(txt, dur); },
+    banner: function () { return { t: +bannerT.toFixed(3), show: document.getElementById('banner').classList.contains('show') }; },
     dump: function () {
       return JSON.stringify({
         clock: +clock.toFixed(4), over: over, rng: gseedV,
