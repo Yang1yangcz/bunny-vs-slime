@@ -11,6 +11,8 @@
 
 打开 `bounce-duel/duel-live.html` 就能看，无需服务器、无需联网（图片全部 base64 内联）。
 
+> **下载**：[最新发行版 v3.4.9](https://github.com/Yang1yangcz/bunny-vs-slime/releases/latest) —— Assets 里的 `duel-live.html` 下下来双击即可，单文件 3.5 MB。
+
 ```
 兔子    32000 生命 / 4200 攻击     巨锤环绕（普攻）· 冰岛冲击（3 次）· 苹果发车
 史莱姆  38000 生命 / 3000 攻击     站在道德制高点 · 历史的回眸
