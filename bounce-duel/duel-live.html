@@ -3,10 +3,10 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>兔子 vs 史莱姆 vs 摇摆鸭 vs 苹果 · 实时演算 v3.4.8</title>
+<title>兔子 vs 史莱姆 vs 摇摆鸭 vs 苹果 · 实时演算 v3.4.9</title>
 <!--
   ============================================================================
-  兔子 vs 史莱姆 vs 摇摆鸭 vs 苹果 · 实时演算 v3.4.8
+  兔子 vs 史莱姆 vs 摇摆鸭 vs 苹果 · 实时演算 v3.4.9
   ----------------------------------------------------------------------------
   单文件，双击即可运行；所有图片以 base64 内联。
 
@@ -96,11 +96,16 @@
       ice-4.mp3 19.60–26.12  人声 0.28 → 第二阶段的循环块
       ice-5.mp3 26.12–90.12  人声 0.30 → 第三阶段（长段，不循环）
 
-    三段 = 五块的两两合并 + 最后一段，按血量往上推：
-      第二次冰岛冲击放完 → 阶段一：第 1 段 → 第 2 段循环
-      任一方血量 ≤ 15%     → 阶段二：第 3 段 → 第 4 段循环
-      任一方血量 ≤ 8%      → 阶段三：第 5 段（和苹果倒计时同一条线）
-      每段至少走满 2 小节 ≈ 6.6s 才许切，切换落小节线，0.5s 交叉；K.O. 1.6s 淡出
+    v3.4.9 起播 / 停止（不再由大招触发）：
+      进入：双方血量都 < 50%，且兔子比史莱姆高 ≥ 10 个百分点
+      退出：任一方回到 56% 以上，或领先不足 5 个百分点（迟滞，防血量抖动时反复启停）
+      不满足 → 1.6s 淡出收掉，兔子也跟着停止弹跳
+    三段 = 五块的两两合并 + 最后一段，按「这一局打了多久」选，不看血量：
+      < 30s  → 阶段一：第 1 段 → 第 2 段循环
+      30~60s → 阶段二：第 3 段 → 第 4 段循环
+      ≥ 60s  → 阶段三：第 5 段
+      重新进门时按当前时长直接接对应段（打到 40s 才起播就从第 2 段起）
+      切段落小节线，0.5s 交叉；K.O. 1.6s 淡出
     两段 BGM 撞车（冰岛 BGM 遇到 F1 发车音乐）时：两段同时放，一强一弱，
     3 秒一循环，强弱切换用 0.5s 交叉淡入淡出，谁都不掐死谁。
     音乐一响，兔子按 73 BPM 上下弹动（纯绘制偏移，碰撞半径和受击判定完全不变）。
@@ -990,7 +995,7 @@
           <div class="dt"><b id="duckName">摇摆鸭 · 中立</b><span id="duckState">撞击 0 / 20</span></div>
           <div class="dp"><i id="duckProg"></i></div>
         </div>
-        <div class="ver-chip">v3.4.8</div>
+        <div class="ver-chip">v3.4.9</div>
         <div class="banner" id="banner"></div>
         <div class="overlay" id="overlay">
           <div class="ko" id="koText">K.O.</div>
@@ -1150,9 +1155,14 @@
       bpm: 73,               // 曲子速度：兔子按这个拍子上下弹
       gain: 0.62,            // 冰岛 BGM 总线音量（F1 BGM 是 0.6）
       hop: 0.17,             // 弹跳高度 = 该值 × 兔子身高
-      stage2Hp: 0.15,        // 任一方血量 ≤ 这个比例 → 第二阶段
-      stage3Hp: 0.08,        // 任一方血量 ≤ 这个比例 → 第三阶段（和苹果倒计时同一条线）
-      stageMinBars: 2,       // 每个阶段至少走满几小节才许切下一段（2 × 3.29s ≈ 6.6s）
+      // v3.4.9 起播条件：双方血量都低于 50%，且兔子比史莱姆高 10 个百分点
+      gateOn: { hp: 0.50, lead: 0.10 },
+      // 退出线放宽一点（迟滞）：任一方回到 56% 以上，或领先不足 5 个百分点就收
+      // 不加迟滞的话血量在 50% 那条线上下抖一下，音乐就会断一次、重进一次
+      gateOff: { hp: 0.56, lead: 0.05 },
+      // 阶段按「本局已经打了多久」选，不再看血量
+      stage2At: 30,          // ≥30s → 第二阶段（第 3+4 段）
+      stage3At: 60,          // ≥60s → 第三阶段（第 5 段）
       fadeIn: 0.35,          // 起播淡入
       fadeOut: 1.6,          // K.O. 收尾淡出
       crossFade: 0.5,        // 换块 / 换阶段的交叉时间
@@ -1608,80 +1618,101 @@
       return n;
     },
 
-    start() {
-      if (!this.on || this.stage > 0) return;
-      this.stage = 1;
+    // ---- v3.4.9：血量门控 + 按时长分阶段 ----
+
+    // 该不该放：'in' 起播 / 'hold' 继续 / 'out' 收掉
+    gate() {
+      if (rabbit.hp <= 0 || slime.hp <= 0) return 'out';
+      const M = CFG.music;
+      const rp = rabbit.hp / rabbit.maxHp;
+      const sp = slime.hp / slime.maxHp;
+      const lead = rp - sp;
+      if (this.stage) {
+        // 已经在播 → 用更宽的退出线，免得在 50% 附近反复启停
+        if (rp >= M.gateOff.hp || sp >= M.gateOff.hp) return 'out';
+        if (lead < M.gateOff.lead) return 'out';
+        return 'hold';
+      }
+      if (rp < M.gateOn.hp && sp < M.gateOn.hp && lead >= M.gateOn.lead) return 'in';
+      return 'out';
+    },
+
+    // 该放第几段：看这一局已经打了多久
+    stageForClock() {
+      if (clock >= CFG.music.stage3At) return 3;
+      if (clock >= CFG.music.stage2At) return 2;
+      return 1;
+    },
+
+    // 从第 n 段的开头起播。重新进入时按当前时长直接接上，不会每次都从第 1 段重来
+    enter(n) {
+      if (!this.on || PRECOMP || this.stage) return;
+      this.stage = n;
       this.ensure(() => {
-        if (this.stage !== 1 || !this.buf.i1) return;
-        const c = SFX.ctx;
-        const t0 = c.currentTime + 0.06;
-        this.beat0 = t0; this.t0 = t0; this.stageAt = t0;
-        const n1 = this.play('i1', { when: t0, fade: CFG.music.fadeIn });
-        if (!n1) return;
-        this.cur = n1; this.curKey = 'i1';
-        // 第 1 段放完 → 第 2 段无缝循环（原曲里本来就接着）
-        const at = n1.when + n1.dur - 0.02;
-        this.chainTimer = setTimeout(() => {
-          if (this.stage !== 1) return;
-          this.swap('i2', Math.max(SFX.ctx.currentTime + 0.02, at), true, 0.05);
-        }, Math.max(0, (at - 0.06 - c.currentTime) * 1000));
+        if (this.stage !== n || !SFX.ctx) return;
+        const at = SFX.ctx.currentTime + 0.06;
+        this.beat0 = at; this.t0 = at; this.stageAt = at;
+        if (n === 1) this.beginStage1(at);
+        else if (n === 2) this.beginStage2(at, CFG.music.fadeIn);
+        else this.beginStage3(at, CFG.music.fadeIn);
       });
     },
 
-    // 三阶段：1 = 第1+2段 / 2 = 第3+4段 / 3 = 第5段
-    // 每阶段至少走满 stageMinBars 小节，切换落在下一个小节线上
-    nextStage() {
-      if (!this.on || this.stage <= 0 || this.stage >= 3 || !SFX.ctx) return;
+    // 第 1 段放完 → 第 2 段无缝循环（原曲里本来就接着）
+    beginStage1(at) {
+      const n1 = this.play('i1', { when: at, fade: CFG.music.fadeIn });
+      if (!n1) return;
+      this.cur = n1; this.curKey = 'i1';
+      const end = n1.when + n1.dur - 0.02;
+      this.chainTimer = setTimeout(() => {
+        if (this.stage !== 1) return;
+        this.swap('i2', Math.max(SFX.ctx.currentTime + 0.02, end), true, 0.05);
+      }, Math.max(0, (end - 0.06 - SFX.ctx.currentTime) * 1000));
+    },
+
+    beginStage2(at, fade) {
+      const n3 = this.swap('i3', Math.max(SFX.ctx.currentTime + 0.02, at),
+        false, fade == null ? CFG.music.crossFade : fade);
+      if (!n3) return;
+      const end = n3.when + n3.dur - 0.02;
+      this.chainTimer = setTimeout(() => {
+        if (this.stage !== 2) return;
+        this.swap('i4', Math.max(SFX.ctx.currentTime + 0.02, end), true, 0.05);
+      }, Math.max(0, (end - 0.06 - SFX.ctx.currentTime) * 1000));
+    },
+
+    beginStage3(at, fade) {
+      // 第 5 段不循环，一直放到收尾
+      this.swap('i5', Math.max(SFX.ctx.currentTime + 0.02, at),
+        false, fade == null ? CFG.music.crossFade : fade);
+    },
+
+    // 播放中阶段往上跳：落下一小节线，0.5s 交叉
+    jumpTo(n) {
+      if (!this.on || PRECOMP || !SFX.ctx || n <= this.stage || n > 3) return;
       const c = SFX.ctx;
       const bar = 60 / CFG.music.bpm * 4;
       const base = this.cur ? this.cur.when : c.currentTime;
       let at = base + Math.ceil((c.currentTime + 0.25 - base) / bar) * bar;
-      const earliest = (this.stageAt || c.currentTime) + CFG.music.stageMinBars * bar;
-      if (at < earliest) at = earliest;
-      if (at < c.currentTime + 0.12) at = c.currentTime + 0.12;
-      const next = this.stage + 1;
-      this.stage = next;
+      if (at < c.currentTime + 0.15) at = c.currentTime + 0.15;
+      this.stage = n;
       this.stageAt = at;
-      if (next === 2) this.playStage2(at);
-      else this.playStage3(at);
-    },
-
-    playStage2(at) {
+      if (this.chainTimer) { clearTimeout(this.chainTimer); this.chainTimer = 0; }
       this.ensure(() => {
-        if (this.stage !== 2 || !this.buf.i3) return;
-        const c = SFX.ctx;
-        const n3 = this.swap('i3', Math.max(c.currentTime + 0.02, at), false, CFG.music.crossFade);
-        if (!n3) return;
-        const end = n3.when + n3.dur - 0.02;
-        this.chainTimer = setTimeout(() => {
-          if (this.stage !== 2) return;
-          this.swap('i4', Math.max(SFX.ctx.currentTime + 0.02, end), true, 0.05);
-        }, Math.max(0, (end - 0.06 - c.currentTime) * 1000));
+        if (this.stage !== n || !SFX.ctx) return;
+        const t = Math.max(SFX.ctx.currentTime + 0.02, at);
+        if (n === 2) this.beginStage2(t, CFG.music.crossFade);
+        else this.beginStage3(t, CFG.music.crossFade);
       });
     },
 
-    playStage3(at) {
-      this.ensure(() => {
-        if (this.stage !== 3 || !this.buf.i5) return;
-        const c = SFX.ctx;
-        // 第 5 段不再循环，放到 K.O. 为止
-        this.swap('i5', Math.max(c.currentTime + 0.02, at), false, CFG.music.crossFade);
-      });
-    },
+    // v3.4.9：不再由大招触发，改由血量门控（见 gate / update）
+    onCast() { },
 
-    onCast(n) {
-      if (!this.on || PRECOMP) return;    // 预演不起冰岛 BGM
-      if (n >= 2) this.start();           // v3.4.4：第二次冰岛冲击放完就起 BGM
-    },
-
-    // 极端情况兜底：冲击发生在音效还没解锁之前（阶段记上了但没声），
-    // 一旦用户点过页面、AudioContext 起来，按当前阶段补播
+    // 音频解锁后把块提前解出来。门控在 update 里每帧检查，起播由它负责
     resume() {
-      if (!SFX.ctx || !this.stage || this.cur) return;
+      if (!SFX.ctx || PRECOMP) return;
       this.ensure();
-      if (this.stage === 1) { this.stage = 0; this.start(); }
-      else if (this.stage === 2) { this.stage = 1; this.playStage2(SFX.ctx.currentTime + 0.06); }
-      else { this.stage = 2; this.playStage3(SFX.ctx.currentTime + 0.06); }
     },
 
     finish(fast) {
@@ -1736,15 +1767,19 @@
     },
 
     update() {
-      if (!SFX.ctx) return;
-      if (!this.stage) { if (this.pumpOn) this.setPump(false); return; }
-      // 三阶段按血量推进：≤15% → 第2段，≤8% → 第5段（每次只走一步，段内至少 2 小节）
-      const M = CFG.music;
-      const low = (f, p) => f.hp > 0 && f.hp <= f.maxHp * p;
-      let want = 1;
-      if (low(rabbit, M.stage3Hp) || low(slime, M.stage3Hp)) want = 3;
-      else if (low(rabbit, M.stage2Hp) || low(slime, M.stage2Hp)) want = 2;
-      if (want > this.stage) this.nextStage();
+      if (!SFX.ctx || PRECOMP) return;
+      const g = this.gate();
+      if (g === 'out') {
+        if (this.stage) this.finish(false);     // 掉出门线 → 淡出收掉，兔子也不弹了
+        if (this.pumpOn) this.setPump(false);
+        return;
+      }
+      const want = this.stageForClock();
+      if (!this.stage) {
+        if (g === 'in') this.enter(want);       // 进门 → 按当前时长直接接对应段
+      } else if (want > this.stage) {
+        this.jumpTo(want);                      // 打太久了 → 往上跳一段
+      }
       // F1 发车音乐一响 → 两段同时放、一强一弱
       const f1 = !!(BGM.curKey && BGM.on);
       if (f1 !== this.pumpOn) this.setPump(f1);
@@ -2512,8 +2547,7 @@
     sfxIce();
     sfxFreeze();
     iceDing(0.95);           // v3.4.4 冰岛砸下来那一下（只放一个冰）
-    // v3.4.4：第二次冰岛冲击放完就起 BGM（阶段再按血量往上推）
-    ICE.onCast(R.ultCount);
+    // v3.4.9：BGM 不再由大招触发，改由「双方 <50% 且兔子领先 10%」门控（见 ICE.gate）
     shake(1.8);
 
     // 释放瞬间回血：此前累计造成伤害的 30%
@@ -4825,7 +4859,13 @@
     forceApple() { if (APL.phase === 'idle') startApple(); },
     goAppleNow() { if (APL.phase === 'count') goApple(); },
     setAuto(on) { CFG.duck.buff.autoConfirm = !!on; },
-    closeModal() { closeBili(); }
+    closeModal() { closeBili(); },
+    // 调试：直接把某一方血量设成最大生命的百分比（0~1），用来构造门控场景
+    setHp(side, pct) {
+      const f = side === 'slime' ? slime : rabbit;
+      f.hp = Math.max(0, Math.min(f.maxHp, f.maxHp * pct));
+      return +f.hp.toFixed(0);
+    },
   };
 
   // ==========================================================================
