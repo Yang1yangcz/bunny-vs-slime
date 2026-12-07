@@ -5,6 +5,7 @@
 """
 import json
 import os
+import shutil
 import sys
 import time
 
@@ -153,6 +154,8 @@ def main():
     finally:
         p.terminate()
         time.sleep(0.4)
+        # 每次跑完把临时 profile 删掉：以前不删，几十次跑下来堆了 2GB
+        shutil.rmtree(prof, ignore_errors=True)
 
 
 if __name__ == '__main__':
