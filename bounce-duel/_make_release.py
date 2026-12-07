@@ -12,8 +12,8 @@ TOK = os.environ.get('GITHUB_TOKEN') or os.environ.get('GH_TOKEN') or ''
 if not TOK:
     sys.exit('请先设置环境变量 GITHUB_TOKEN（需要 repo 权限）')
 REPO = 'Yang1yangcz/bunny-vs-slime'
-TAG = 'v3.4.9'
-NAME = 'v3.4.9 · 兔子 vs 史莱姆 vs 摇摆鸭 vs 苹果'
+TAG = 'v3.4.10'
+NAME = 'v3.4.10 · 兔子 vs 史莱姆 vs 摇摆鸭 vs 苹果'
 BASE = os.path.dirname(os.path.abspath(__file__))
 BODY_PATH = os.path.join(BASE, '_release_body.md')
 ASSET = os.path.join(BASE, 'duel-live.html')

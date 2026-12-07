@@ -51,12 +51,12 @@ def main():
         d.eval("document.getElementById('btnSfx').click();document.getElementById('btnSfx').click();")
         time.sleep(0.5)
 
-        # ---------- 1) 层级 ----------
+        # ---------- 1) 层级（v3.4.10 起：口令框 300 > 策划面板 260 > 增益弹窗 220） ----------
         print('\n[1] 层级')
         d.eval("document.getElementById('btnDesigner').click()")
         time.sleep(0.4)
         pw_z = d.eval("getComputedStyle(document.getElementById('pwMask')).zIndex")
-        chk('密码框层级最高', int(pw_z) == 240, 'z=%s' % pw_z)
+        chk('密码框层级最高', int(pw_z) == 300, 'z=%s' % pw_z)
         chk('密码框可点', d.eval("""(function(){var r=document.getElementById('pwBox').getBoundingClientRect();
             var e=document.elementFromPoint(r.left+r.width/2,r.top+r.height/2);
             return e && (e.id==='pwBox'||e.closest('#pwBox')!==null);})()"""))
@@ -64,14 +64,17 @@ def main():
         d.eval("document.getElementById('pwInput').value='少爷';document.getElementById('pwOk').click()")
         time.sleep(0.4)
         chk('策划面板打开', d.eval("document.getElementById('designer').classList.contains('show')"))
-        chk('策划面板 210', int(d.eval("getComputedStyle(document.getElementById('designer')).zIndex")) == 210)
+        chk('策划面板 260', int(d.eval("getComputedStyle(document.getElementById('designer')).zIndex")) == 260)
 
-        # 增益弹窗压在上面
+        # v3.4.10：面板盖在增益弹窗之上，所以面板开着时弹窗应该排队不显示
         d.eval("document.getElementById('biliMask').classList.add('show')")
         time.sleep(0.35)
-        chk('增益弹窗 220 > 策划面板', int(d.eval("getComputedStyle(document.getElementById('biliMask')).zIndex")) == 220)
-        chk('增益弹窗在最上可点', d.eval("""(function(){var e=document.elementFromPoint(750,475);
-            return e && e.closest('#biliMask')!==null;})()"""))
+        chk('增益弹窗 220 < 策划面板 260',
+            int(d.eval("getComputedStyle(document.getElementById('biliMask')).zIndex")) == 220)
+        chk('策划面板盖住增益弹窗（命中面板自己）', d.eval("""(function(){
+            var r=document.getElementById('designer').getBoundingClientRect();
+            var e=document.elementFromPoint(r.left+r.width/2, r.top+30);
+            return e && e.closest('#designer')!==null;})()"""))
         d.eval("document.getElementById('biliMask').classList.remove('show')")
         time.sleep(0.25)
         chk('关掉增益弹窗后策划面板还在', d.eval("document.getElementById('designer').classList.contains('show')"))

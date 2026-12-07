@@ -1,5 +1,21 @@
 # 生成的录制/调试产物
 bounce-duel/_chrome_prof_*/
+# 测试用的浏览器 profile（名字五花八门，统一挡住）
+bounce-duel/_*_prof/
+bounce-duel/_*_prof_*/
+bounce-duel/_*_shot/
+bounce-duel/_*_shot_*/
+bounce-duel/_v*_prof*/
+bounce-duel/_ko_prof*/
+bounce-duel/_music_prof*/
+# 测试用的浏览器 profile（名字五花八门，统一挡住）
+bounce-duel/_*_prof/
+bounce-duel/_*_prof_*/
+bounce-duel/_*_shot/
+bounce-duel/_*_shot_*/
+bounce-duel/_v*_prof*/
+bounce-duel/_ko_prof*/
+bounce-duel/_music_prof*/
 bounce-duel/_rec_*.html
 bounce-duel/_tune_prof*/
 bounce-duel/_pick_prof*/

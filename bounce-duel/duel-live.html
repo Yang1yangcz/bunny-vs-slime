@@ -3,10 +3,10 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>兔子 vs 史莱姆 vs 摇摆鸭 vs 苹果 · 实时演算 v3.4.9</title>
+<title>兔子 vs 史莱姆 vs 摇摆鸭 vs 苹果 · 实时演算 v3.4.10</title>
 <!--
   ============================================================================
-  兔子 vs 史莱姆 vs 摇摆鸭 vs 苹果 · 实时演算 v3.4.9
+  兔子 vs 史莱姆 vs 摇摆鸭 vs 苹果 · 实时演算 v3.4.10
   ----------------------------------------------------------------------------
   单文件，双击即可运行；所有图片以 base64 内联。
 
@@ -112,9 +112,11 @@
 
 
   【v3.4.6 音效 / 层级】
-    弹窗层级（低→高）：dock 70 < designer 210 < bili-mask 220 < pw-mask 240
-    - 增益弹窗必须能压在策划面板上（以前 200 < 210，被面板盖住点不到）
-    - 密码框以前 90，比两个弹窗都低，会被遮住
+    弹窗层级（低→高）：dock 70 < bili-mask 220 < d-mask 259 < designer 260 < pw-mask 300
+    - v3.4.10：策划面板提到 260，成为全场最顶的一层；原来靠 box-shadow 假装遮罩，
+      阴影不参与点击判定，底部按钮照样能按 —— 换成真正的 .d-mask 全屏遮罩
+    - 增益弹窗 220 在面板之下，所以面板开着时 openBili 会排队，关面板再弹
+    - 密码框 300 永远最顶
     音效收敛：
     - sfxHit 命中 0.1s 合一；冰岛 6 段只有第 1 段带「叮」；护盾吸收不叮
     - iceDing 0.12s 合一，音量 0.52/0.30 → 0.36/0.20
@@ -615,7 +617,7 @@
 
   /* ---------- 增益弹窗：1:1 复刻 B 站登录框（v3.1） ---------- */
   .bili-mask{
-    position:fixed;inset:0;z-index:220;   /* v3.4.6：抬到策划面板(210)之上，增益弹窗必须能点 */
+    position:fixed;inset:0;z-index:220;   /* 增益弹窗：在策划面板之下（v3.4.10 起面板才是最顶） */
     display:flex;align-items:center;justify-content:center;
     background:rgba(0,0,0,.55);
     font-family:"PingFang SC","HarmonyOS Sans SC","Microsoft YaHei",ui-sans-serif,sans-serif;
@@ -806,10 +808,19 @@
   .bili-row .val b{color:#00aeec;font-weight:600}
 
   /* ---------- 策划面板 ---------- */
+  /* v3.4.10：真正的遮罩层。原来靠 designer 的 box-shadow:0 0 0 100vmax 假装遮罩，
+     阴影不参与点击判定，底部按钮照样能点，视觉上也没压住 */
+  .d-mask{
+    position:fixed;inset:0;z-index:259;display:none;
+    background:rgba(6,20,32,.46);
+    -webkit-backdrop-filter:blur(1.5px);backdrop-filter:blur(1.5px);
+  }
+  .d-mask.show{display:block}
   .designer{
-    position:fixed;z-index:210;left:50%;top:50%;transform:translate(-50%,-50%);
+    /* v3.4.10：210 → 260，输完口令后面板必须是全场最顶的那一层 */
+    position:fixed;z-index:260;left:50%;top:50%;transform:translate(-50%,-50%);
     width:min(560px,92vw);max-height:90vh;overflow:auto;display:none;
-    background:#fff;border-radius:8px;box-shadow:0 12px 48px rgba(0,0,0,.3), 0 0 0 100vmax rgba(0,0,0,.35);
+    background:#fff;border-radius:8px;box-shadow:0 12px 48px rgba(0,0,0,.3);
     font-family:"PingFang SC","Microsoft YaHei",ui-sans-serif,sans-serif;color:#18191c;
   }
   .designer.show{display:block}
@@ -918,7 +929,7 @@
 
   /* ---------- v3.4.4 策划面板密码框 ---------- */
   .pw-mask{
-    position:fixed;inset:0;z-index:240;display:none;   /* v3.4.6：90 太低，会被 200/210 的弹窗盖住 */
+    position:fixed;inset:0;z-index:300;display:none;   /* v3.4.10：口令框永远压在最上面（> 策划面板 260） */
     align-items:center;justify-content:center;background:rgba(6,20,32,.42);
   }
   .pw-mask.show{display:flex}
@@ -995,7 +1006,7 @@
           <div class="dt"><b id="duckName">摇摆鸭 · 中立</b><span id="duckState">撞击 0 / 20</span></div>
           <div class="dp"><i id="duckProg"></i></div>
         </div>
-        <div class="ver-chip">v3.4.9</div>
+        <div class="ver-chip">v3.4.10</div>
         <div class="banner" id="banner"></div>
         <div class="overlay" id="overlay">
           <div class="ko" id="koText">K.O.</div>
@@ -1103,6 +1114,7 @@
 </div>
 
 <!-- 策划面板 -->
+<div class="d-mask" id="dMask"></div>
 <div class="designer" id="designer">
   <h3>策划面板 <span>实时改数值 · 应用后重开</span></h3>
   <div class="dbody" id="designerBody"></div>
@@ -1189,8 +1201,8 @@
       // ---- 伤害模型：一律「基础攻击力 × 百分比」 ----
       // 全场只有 atk（基础攻击力）是绝对数值，其余攻击参数都是百分比。
       // 4200 攻击 ÷ 32000 生命 → 系数 × 0.131 = 对方基础生命的百分之几。
-      // 锤击 0.76 × 4200 = 3192 ≈ 对方 8.4% 生命（v3.4.4 苹果独立触发后重新配平）
-      dmgAtkRatio: 0.76,
+      // 锤击 0.79 × 4200 = 3318 ≈ 对方 8.7% 生命（v3.4.10 苹果不可取消后重新配平）
+      dmgAtkRatio: 0.79,
 
       // ---- 破釜沉舟：生命 < 20% 触发，全局只有 3 次 ----
       ult: {
@@ -1280,12 +1292,14 @@
     // ---- 苹果（v3.2 中立搅局者 / F1 发车倒计时）----
     apple: {
       size: 96,              // 场上立绘长边
-      // v3.4.4：苹果独立触发——任一方血量跌破 8% 就自动倒计时，涨回去就取消
+      // v3.4.10：任一方血量跌破 8% 就自动倒计时，且**一旦开始不可取消**
       trigger: {
         hpThreshold: 0.08    // 任意一方血量 ≤ 这个比例
       },
       lights: 5,             // 5 盏红灯
-      lightStep: 1.42,       // 每 1.42s 亮一盏 → 总倒计时 7.1s（v3.4.4 改成 8% 独立触发后重新配平）
+      lightStep: 2.6,        // 前 4 盏每 2.6s 亮一盏（固定）。v3.4.10 不可取消后
+                             // 苹果胜率从 8.9% 飙到 18.3%，只能靠拉长倒计时压回 10%（300 局实测 10.3%）
+      lastStep: [1, 3],      // v3.4.10：第 5 盏亮起后随机 1~3s 熄灭 → 发车（走种子流，预演才对得上）
       carLen: 980,           // 赛车显示宽度（车头朝左，从右侧冲入；v3.3.2 放大到近满屏）
       carSpeed: 700,         // 冲线速度 px/s（v3.3.3：放慢到约 1.8s 穿越，镜头看得清）
       stun: 2.4,             // v3.4.4：发车瞬间定住兔子多久（原来 4s，改独立触发后太伤兔子）
@@ -2230,7 +2244,7 @@
   //  快照里连随机数状态（gseedV）一起存，恢复后正式跑继续走同一条流，结果一致。
   //  纯表现用的 Math.random 不在流里，预演不渲染也不会错位。
   // ==========================================================================
-  let PREDICT = '';          // 左上角那个数字：'1' 兔子 / '2' 史莱姆 / '3' 苹果
+  let PREDICT = '';          // 左上角那个六位数（加密过的赢家编码，见 predCode）
   let lastWinner = '';       // 上一局赢家：策划面板口令按它算
 
   function shallow(o) {
@@ -2348,13 +2362,28 @@
     return res;
   }
 
-  const WIN_CODE = { rabbit: '1', slime: '2', apple: '3' };
+  // v3.4.10：预演号加密
+  // 只显示一个六位数，用「它是 2 / 3 / 5 里哪一个的倍数」来编码：
+  //   兔子   → 2 的倍数，且不是 3、5 的倍数
+  //   史莱姆 → 3 的倍数，且不是 2、5 的倍数
+  //   苹果   → 5 的倍数，且不是 2、3 的倍数
+  // 三者互斥，所以一个数字只可能落在其中一类里。
+  // 每次重算都重新随机（同一个赢家也换一个号），外人没法靠「数字一直是那个」反推。
+  function predCode(who) {
+    for (let i = 0; i < 800; i++) {
+      const v = 100000 + Math.floor(Math.random() * 900000);
+      if (who === 'rabbit' && v % 2 === 0 && v % 3 !== 0 && v % 5 !== 0) return String(v);
+      if (who === 'slime' && v % 3 === 0 && v % 2 !== 0 && v % 5 !== 0) return String(v);
+      if (who === 'apple' && v % 5 === 0 && v % 2 !== 0 && v % 3 !== 0) return String(v);
+    }
+    return '';
+  }
 
   function paintPred(w) {
-    // w 为空 = 180s 上限内没分出胜负（极少见），显示 ? 而不是留着上一局的旧数字
-    PREDICT = WIN_CODE[w] || '';
+    // w 为空 = 180s 上限内没分出胜负（极少见），清空而不是留着上一局的旧号
+    PREDICT = w ? predCode(w) : '';
     const el = document.getElementById('predNum');
-    if (el) el.textContent = PREDICT || '?';
+    if (el) el.textContent = PREDICT;
   }
 
   // 中途改了增益数值：从当前状态重算一次，左上角数字跟着变
@@ -3068,7 +3097,12 @@
   //      触发：任意一方血量 ≤8% 自动倒计时；涨回 8% 以上立刻收车
   //      5 盏红灯每 2.4s 亮一盏（共 12s）→ 灯灭 GO → 赛车从右侧冲进来撞飞兔子
   // ==========================================================================
-  function appleTotal() { return CFG.apple.lights * CFG.apple.lightStep; }
+  // v3.4.10：前 (n-1) 盏固定间隔，最后一盏亮着随机 1~3s 才发车
+  function appleTotal() {
+    const n = CFG.apple.lights;
+    const last = APL.lastStep || CFG.apple.lastStep[1];
+    return (n - 1) * CFG.apple.lightStep + last;
+  }
 
   // v3.4.4：红灯改回五盏（倒计时进度改到标题下面那条）
   function paintLamps() {
@@ -3128,7 +3162,7 @@
       name.textContent = '苹果 · 发车';
       cond.textContent = APL.phase === 'go'
         ? '冲线中 · 赛车已发车'
-        : (Math.max(0, appleTotal() - APL.t).toFixed(1) + ' 秒后发车 · 这之前终结兔子，否则被撞飞');
+        : (Math.max(0, appleTotal() - APL.t).toFixed(1) + ' 秒后发车 · 已锁定，无法取消');
       return;
     }
     if (finished) {
@@ -3145,6 +3179,8 @@
 
   function startApple() {
     APL.phase = 'count'; APL.t = 0; APL.lit = 1;
+    // 第 5 盏的停留时长：每局随机 1~3s，走种子流（预演与正式跑必须一致）
+    APL.lastStep = grd(CFG.apple.lastStep[0], CFG.apple.lastStep[1]);
     APL.triggers += 1;
     const board = document.getElementById('f1Board');
     if (board) board.classList.add('show');
@@ -3158,6 +3194,7 @@
   }
 
   // v3.4.4：倒计时途中血量涨回 8% 以上 → 收车，回到 idle 等下次
+  // v3.4.10 起不再调用：红灯一旦亮起就锁死到发车，回血也取消不了。留作应急开关。
   function cancelApple() {
     if (APL.phase !== 'count') return;
     APL.phase = 'idle'; APL.t = 0; APL.lit = 0; APL.pre = false;
@@ -3233,7 +3270,8 @@
     const tickUI = APL.uiAcc >= 0.1;
     if (tickUI) APL.uiAcc = 0;
 
-    // v3.4.4：任意一方 ≤8% 就开赛，回血涨回去就收车，等下次再跌破
+    // v3.4.10：任意一方 ≤8% 就开赛。**一旦亮灯就不能取消**——回血也不收车，
+    // 灯必须一盏一盏走完再发车（以前回血会把刚亮的灯闪掉）
     const T = CFG.apple.trigger;
     const below = (f) => f.hp > 0 && f.hp <= f.maxHp * T.hpThreshold;
     const low = below(rabbit) || below(slime);
@@ -3245,7 +3283,6 @@
       return;
     }
     if (APL.phase === 'count') {
-      if (!low) { cancelApple(); return; }
       APL.t += dt;
       const lit = Math.min(CFG.apple.lights, Math.floor(APL.t / CFG.apple.lightStep) + 1);
       if (lit !== APL.lit) {
@@ -4261,7 +4298,7 @@
     hp: CFG.duck.buff.hpDefault,
     atk: CFG.duck.buff.atkDefault
   };
-  const bili = { open: false, target: null };
+  const bili = { open: false, target: null, pending: null };
   let biliCount = 0;          // 本局弹窗次数
   let lastBiliSide = null;    // 上一次确认的是哪一方：同阵营才自动倒计时
   const biliEl = id => document.getElementById(id);
@@ -4328,6 +4365,10 @@
   }
 
   function openBili(target) {
+    // v3.4.10：策划面板现在盖在增益弹窗之上，面板开着时先排队，
+    // 等面板关掉再弹，不然玩家看不见也点不到
+    const dz = document.getElementById('designer');
+    if (dz && dz.classList.contains('show')) { bili.pending = target; return; }
     bili.open = true;
     bili.target = target;
     const left = target.side === 'left';
@@ -4366,6 +4407,8 @@
     closePwGate();
     const d = document.getElementById('designer');
     if (d) d.classList.remove('show');
+    const dm = document.getElementById('dMask');
+    if (dm) dm.classList.remove('show');
     const m = document.getElementById('biliMask');
     if (!m) return;
     clearTimeout(biliTimer);
@@ -4430,6 +4473,19 @@
     const m = document.getElementById('pwMask');
     if (m) m.classList.remove('show');
   }
+
+  // v3.4.10：关面板时把排队中的增益弹窗放出来
+  function closeDesigner() {
+    const d = document.getElementById('designer');
+    if (d) d.classList.remove('show');
+    const m = document.getElementById('dMask');
+    if (m) m.classList.remove('show');
+    if (bili.pending) {
+      const t = bili.pending;
+      bili.pending = null;
+      setTimeout(function () { openBili(t); }, 160);
+    }
+  }
   let pwComposingNow = false;      // 组合态标志：submitPw 里再挡一次
 
   function submitPw() {
@@ -4446,6 +4502,7 @@
     }
     closePwGate();
     buildDesigner();
+    document.getElementById('dMask').classList.add('show');
     document.getElementById('designer').classList.add('show');
   }
 
@@ -4587,9 +4644,7 @@
       if (e.key === 'Enter') { e.preventDefault(); submitPw(); }
       else biliEl('pwBox').classList.remove('bad');
     });
-    biliEl('dClose').addEventListener('click', function () {
-      biliEl('designer').classList.remove('show');
-    });
+    biliEl('dClose').addEventListener('click', function () { closeDesigner(); });
     biliEl('dApply').addEventListener('click', applyDesigner);
     biliEl('dResetCfg').addEventListener('click', function () {
       DESIGNER_ROWS.forEach(function (r) {
@@ -4605,9 +4660,7 @@
       updateUI(1);
       showBanner('已恢复默认数值');
     });
-    biliEl('designer').addEventListener('click', function (e) {
-      if (e.target === biliEl('designer')) biliEl('designer').classList.remove('show');
-    });
+    biliEl('dMask').addEventListener('click', function () { closeDesigner(); });
 
     biliEl('soDuck').classList.add('hot');
     syncRangeFill(sHp); syncRangeFill(sAtk);
@@ -4788,6 +4841,8 @@
     now: predictNow,
     seed: function (n) { gseed(n); reset(); PREDICT = ''; },
     num: function () { return PREDICT; },
+    recalc: function () { repredict(); return PREDICT; },
+    total: function () { return +appleTotal().toFixed(3); },
     // 口令依赖的上局赢家 / 横幅剩余时间（都容易被预演污染，留个口子自检）
     lw: function () { return lastWinner; },
     setBanner: function (txt, dur) { showBanner(txt, dur); },
