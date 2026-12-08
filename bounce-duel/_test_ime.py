@@ -48,6 +48,17 @@ try:
     def bad():
         return d.eval("document.getElementById('pwBox').classList.contains('bad')")
 
+    # v3.4.11：首局口令是 first，这里先伪造「上局兔子赢」让口令变成「少爷」，
+    # 才能测中文输入法（输 English 测不出 IME）
+    d.eval("localStorage.setItem('bunny_vs_slime_wins_v1', "
+           "JSON.stringify({rabbit:5,slime:3,last:'rabbit'}))")
+    d.send('Page.reload')
+    for _ in range(80):
+        time.sleep(0.25)
+        if d.eval('!!window.__sim'):
+            break
+    time.sleep(0.5)
+
     d.eval("document.getElementById('btnDesigner').click()")
     time.sleep(0.3)
 

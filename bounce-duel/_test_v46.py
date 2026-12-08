@@ -61,7 +61,7 @@ def main():
             var e=document.elementFromPoint(r.left+r.width/2,r.top+r.height/2);
             return e && (e.id==='pwBox'||e.closest('#pwBox')!==null);})()"""))
 
-        d.eval("document.getElementById('pwInput').value='少爷';document.getElementById('pwOk').click()")
+        d.eval("document.getElementById('pwInput').value='first';document.getElementById('pwOk').click()")
         time.sleep(0.4)
         chk('策划面板打开', d.eval("document.getElementById('designer').classList.contains('show')"))
         chk('策划面板 260', int(d.eval("getComputedStyle(document.getElementById('designer')).zIndex")) == 260)

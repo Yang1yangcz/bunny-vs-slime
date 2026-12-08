@@ -59,7 +59,7 @@ try:
     # 打开口令框 → 输密码 → 面板打开，此时弹增益窗应该排队
     d.eval("document.getElementById('btnDesigner').click()")
     time.sleep(0.35)
-    d.eval("document.getElementById('pwInput').value='少爷';document.getElementById('pwOk').click()")
+    d.eval("document.getElementById('pwInput').value='first';document.getElementById('pwOk').click()")
     time.sleep(0.4)
     chk('输完口令面板已打开', d.eval("document.getElementById('designer').classList.contains('show')"))
     hit = d.eval("""(function(){
@@ -170,9 +170,9 @@ try:
       return JSON.stringify(out);
     })()"""))
     print('    每次的倒计时总长:', res)
-    # 4 盏固定 2.6s + 第 5 盏 1~3s 随机
-    chk('总长 = 4×2.6 + 随机(1~3) = 11.4 ~ 13.4',
-        all(11.35 <= t <= 13.45 for t in res), str(res))
+    # v3.4.11：4 盏固定 2.0s + 第 5 盏 1~3s 随机
+    chk('总长 = 4×2.0 + 随机(1~3) = 9.0 ~ 11.0',
+        all(8.95 <= t <= 11.05 for t in res), str(res))
     chk('第 5 盏时长确实随机（不是固定值）', len(set(round(t, 1) for t in res)) > 1, str(res))
 
     live = json.loads(d.eval("""(function(){
